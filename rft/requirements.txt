@@ -1,0 +1,32 @@
+# Python packages for the TRAP-QA fine-tuning and evaluation pipeline.
+# run_trapqa_grpo.sh installs these on first run; listed here so the environment
+# can also be built ahead of time.
+
+ms-swift            # GRPO training and the vLLM-backed inference server
+vllm                # inference backend for training rollouts and evaluation
+requests            # OpenRouter calls from the reward plugin
+pandas              # reads the TRAP-QA workbook
+openpyxl            # xlsx engine for pandas
+qwen_vl_utils>=0.0.14
+
+# vLLM pins tilelang; keep these in sync with `pip show vllm` after any upgrade.
+tilelang==0.1.9
+apache-tvm-ffi==0.1.9
+
+# Evaluation only (run_trapqa_eval.sh installs these if missing).
+evalscope           # drives the CommonsenseQA / GPQA-Diamond / MMLU-Pro / HLE tiers
+datasets            # BeyondAIME and CRUXEval-I load through it
+
+# Optional, best-effort. causal-conv1d enables the fast Gated DeltaNet path; the
+# Torch fallback is correct without it. Its PyPI entry is an sdist, so install
+# with --no-build-isolation to pick up a prebuilt wheel instead of compiling.
+# ninja
+# packaging
+# causal-conv1d
+
+# Deliberately NOT installed: flash-linear-attention. Its Hopper backward pass
+# JITs through tilelang and needs a recent nvcc/ptxas; where that is unavailable
+# the import must stay absent (run_trapqa_grpo.sh refuses to launch otherwise).
+
+# LiveBench runs in its own virtualenv, created by run_trapqa_eval.sh, so that
+# its pinned fschat does not perturb the main environment. Nothing to add here.

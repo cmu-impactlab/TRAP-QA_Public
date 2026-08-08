@@ -1,0 +1,38 @@
+# Scoped to this folder. Repo-level ignores (including any plain-text export of
+# the benchmark workbook) belong in the .gitignore at the repository root.
+
+# Training output: checkpoints, adapters, rollouts, trainer state.
+# Adapters are published on the Hub instead of committed here.
+output/
+*.safetensors
+*.bin
+
+# Caches and virtualenvs created by the scripts.
+hf/
+venv/
+livebench_venv/
+judge_cache/
+__pycache__/
+*.pyc
+
+# Cloned by run_trapqa_eval.sh at run time.
+LiveBench/
+
+# Scheduler logs: they carry cluster paths and user names.
+*.out
+*.err
+
+# Bulk evaluation artefacts. Only the score files below are committed.
+eval/*/*/configs/
+eval/*/*/logs/
+eval/*/*/predictions/
+eval/*/*/reviews/
+eval/**/.done
+result/
+
+# Score files to keep.
+!eval/**/reports/**/*.json
+!eval/**/report.html
+!eval/**/beyond_aime_result.json
+!eval/**/cruxeval_i_result.json
+!eval/**/livebench_scores.json

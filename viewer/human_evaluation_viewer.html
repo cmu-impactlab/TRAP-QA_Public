@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TRAP-QA human evaluation analysis</title>
+  <style>
+    :root { color-scheme: light dark; --ink:#172033; --muted:#5e6a7d; --line:#d8deea; --surface:#fff; --subtle:#f5f7fb; --accent:#205db0; --good:#12734a; --warn:#a56000; --bad:#a72835; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#eef2f8; color:var(--ink); font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
+    header { background:#102a4b; color:#fff; padding:22px max(20px,calc((100% - 1380px)/2)); }
+    header h1 { margin:0; font-size:24px; font-weight:650; }
+    header p { margin:5px 0 0; opacity:.86; }
+    main { max-width:1380px; margin:0 auto; padding:22px 20px 48px; }
+    .load { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px; }
+    input[type=file] { max-width:100%; }
+    .file-state { color:var(--muted); overflow-wrap:anywhere; }
+    .error { color:var(--bad); font-weight:600; }
+    .hidden { display:none !important; }
+    nav { display:flex; flex-wrap:wrap; gap:7px; margin:18px 0; }
+    button { appearance:none; border:1px solid var(--line); background:var(--surface); color:inherit; border-radius:7px; padding:8px 11px; font:inherit; cursor:pointer; }
+    button:hover, button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .notice { background:#fff7df; border-left:4px solid #d18c00; padding:10px 12px; margin:14px 0; color:#5f4300; }
+    .section { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px; margin:14px 0; }
+    .section h2 { font-size:18px; margin:0 0 10px; }
+    .section h3 { font-size:15px; margin:18px 0 8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; }
+    .metric { background:var(--subtle); border-radius:8px; padding:11px; }
+    .metric .label { color:var(--muted); font-size:12px; }
+    .metric .value { font-size:22px; font-weight:700; margin:2px 0; }
+    .metric .detail { color:var(--muted); font-size:12px; }
+    .filters { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:12px 0; }
+    label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
+    select { border:1px solid var(--line); background:var(--surface); color:inherit; border-radius:6px; padding:7px; font:inherit; min-width:160px; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+    table { width:100%; border-collapse:collapse; min-width:620px; background:var(--surface); }
+    th,td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:var(--subtle); font-weight:650; white-space:nowrap; }
+    tr:last-child td { border-bottom:0; }
+    .muted { color:var(--muted); }
+    .grade { font-weight:650; text-transform:capitalize; }
+    .grade.correct { color:var(--good); }.grade.partial { color:var(--warn); }.grade.incorrect { color:var(--bad); }
+    .pill { display:inline-block; padding:2px 7px; border-radius:999px; background:var(--subtle); font-size:12px; white-space:nowrap; }
+    details { border-top:1px solid var(--line); padding:10px 0; }
+    details:first-child { border-top:0; }
+    summary { cursor:pointer; font-weight:600; }
+    .response { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .cr-markdown { overflow-wrap:anywhere; }
+    .cr-markdown > :first-child { margin-top:0; } .cr-markdown > :last-child { margin-bottom:0; }
+    .cr-markdown h1,.cr-markdown h2,.cr-markdown h3,.cr-markdown h4 { color:#0f172a; font-weight:700; line-height:1.35; margin:1rem 0 .45rem; }
+    .cr-markdown h1 { font-size:1.28em; } .cr-markdown h2 { font-size:1.17em; } .cr-markdown h3 { font-size:1.08em; } .cr-markdown h4 { font-size:1em; }
+    .cr-markdown p { margin:.55rem 0; } .cr-markdown ul,.cr-markdown ol { margin:.55rem 0; padding-left:1.35rem; } .cr-markdown ul { list-style:disc; } .cr-markdown ol { list-style:decimal; } .cr-markdown li { margin:.2rem 0; }
+    .cr-markdown hr { border:0; border-top:1px solid #cbd5e1; margin:.9rem 0; } .cr-markdown code { background:#f1f5f9; border-radius:.25rem; padding:.08rem .25rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.9em; }
+    .cr-markdown table { width:100%; border-collapse:collapse; margin:.75rem 0; font-size:.93em; } .cr-markdown th,.cr-markdown td { border:1px solid #cbd5e1; padding:.35rem .5rem; text-align:left; vertical-align:top; } .cr-markdown th { background:#f8fafc; font-weight:700; }
+    .cr-markdown blockquote { margin:.75rem 0; padding:.2rem .85rem; border-left:3px solid #94a3b8; color:#475569; background:#f8fafc; } .cr-markdown pre { overflow:auto; margin:.75rem 0; padding:.75rem; border-radius:.5rem; background:#0f172a; color:#e2e8f0; } .cr-markdown pre code { background:transparent; padding:0; color:inherit; white-space:pre; } .cr-markdown a { color:#2563eb; text-decoration:underline; } .cr-markdown input[type=checkbox] { margin:0 .4rem 0 0; vertical-align:middle; }
+    .rubric { margin:8px 0; padding:8px 10px; background:var(--subtle); border-radius:6px; }
+    .two-col { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .small { font-size:12px; }
+    @media (max-width:720px) { .two-col { grid-template-columns:1fr; } main { padding:16px 10px 30px; } header { padding:18px 14px; } }
+    @media (prefers-color-scheme:dark) { :root { --ink:#e7edf9; --muted:#aeb9cb; --line:#35435a; --surface:#182338; --subtle:#202e46; --accent:#6ca9ff; } body { background:#0e1624; } header { background:#09192e; } .notice { background:#483912; color:#fff0be; } .grade.correct { color:#75d6a7; }.grade.partial { color:#ffca71; }.grade.incorrect { color:#ff9ca6; } }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for reading the rubrics from TRAP-QA.xlsx -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .human-eval-redesign { font-family: 'Plus Jakarta Sans', sans-serif; background:#f8fafc; color:#334155; color-scheme:light; }
+    .human-eval-redesign .glass-panel { background:#fff; border:1px solid #e2e8f0; box-shadow:0 1px 2px rgba(0,0,0,.02),0 1px 3px rgba(0,0,0,.03); }
+    .human-eval-redesign select { min-width:0 !important; width:100%; padding:.25rem .5rem !important; background:#fff !important; color:#334155 !important; border-color:#cbd5e1 !important; }
+    .human-eval-redesign table { min-width:0; background:#fff !important; color:#334155 !important; }
+    .human-eval-redesign th { background:#f8fafc !important; color:#64748b !important; border-color:#e2e8f0 !important; }
+    .human-eval-redesign td { background:#fff !important; color:#334155 !important; border-color:#e2e8f0 !important; }
+    .human-eval-redesign tbody tr:hover td { background:#f8fafc !important; }
+    .human-eval-redesign ::-webkit-scrollbar { width:6px; height:6px; }.human-eval-redesign ::-webkit-scrollbar-track { background:#f8fafc; }.human-eval-redesign ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
+    .human-eval-redesign .heat-cell { min-width:40px; min-height:30px; display:flex; align-items:center; justify-content:center; border:1px solid #fff; font-size:10px; font-family:'JetBrains Mono',monospace; }
+    .human-eval-redesign [data-cr-quick="role"], .human-eval-redesign #cr-qbatch, .human-eval-redesign label:has(#cr-batch), .human-eval-redesign label:has(#cr-stratum) { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TRAP-QA · Human validation</h1>
+    <p>Compare individual evaluator grades with jury-fusion decisions across high-cost and low-cost configurations.</p>
+  </header>
+  <main>
+    <section class="load">
+      <label>Analysis bundle
+        <input id="fileInput" type="file" accept=".json,application/json">
+      </label>
+      <span id="fileState" class="file-state">Select a <code>result.json</code> file.</span>
+    </section>
+    <p id="loadError" class="error hidden"></p>
+    <div id="app" class="hidden">
+      <nav aria-label="Analysis sections">
+        <button class="active" data-tab="overview">Overview</button>
+        <button data-tab="human">Human validation</button>
+        <button data-tab="benchmark">Full benchmark</button>
+        <button data-tab="review">Response review</button>
+      </nav>
+      <div id="globalNotice" class="notice"></div>
+      <section id="overview" class="tab"></section>
+      <section id="human" class="tab hidden"></section>
+      <section id="benchmark" class="tab hidden"></section>
+      <section id="review" class="tab hidden"></section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const schema = "trapqa-human-evaluation-v1";
+      const grades = ["correct", "partial", "incorrect"];
+      const sources = [
+        { key:"highCostClaudeIndividual", label:"Claude alone" },
+        { key:"highCostClaudeFusion", label:"High-cost jury / Claude decider" },
+        { key:"lowCostHY3Individual", label:"Tencent alone" },
+        { key:"lowCostHY3Fusion", label:"Low-cost jury / Tencent decider" },
+      ];
+      const state = { bundle:null, tab:"overview", filters:{batch:"",model:"",category:"",stratum:""}, source:"highCostClaudeFusion", breakdown:"model" };
+      const $ = id => document.getElementById(id);
+      const esc = value => String(value ?? "").replace(/[&<>'"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+      const pct = (numerator, denominator) => denominator ? `${(100*numerator/denominator).toFixed(1)}%` : "—";
+      const grade = value => `<span class="grade ${esc(value)}">${esc(value || "—")}</span>`;
+      const sourceLabel = key => (sources.find(source => source.key === key) || {}).label || key;
+      const unique = values => [...new Set(values.filter(Boolean))].sort((a,b) => String(a).localeCompare(String(b), undefined, {numeric:true}));
+      const table = (heads, rows, extra="") => `<div class="table-wrap"><table ${extra}><thead><tr>${heads.map(head=>`<th>${head}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.join("") : `<tr><td colspan="${heads.length}" class="muted">No rows match the selected filters.</td></tr>`}</tbody></table></div>`;
+      const metric = (label, value, detail="") => `<div class="metric"><div class="label">${esc(label)}</div><div class="value">${value}</div>${detail ? `<div class="detail">${detail}</div>` : ""}</div>`;
+      const rowsFor = () => state.bundle.humanItems.filter(item =>
+        (!state.filters.batch || item.batchId === state.filters.batch) &&
+        (!state.filters.model || item.model === state.filters.model) &&
+        (!state.filters.category || item.category === state.filters.category) &&
+        (!state.filters.stratum || item.samplingGrade === state.filters.stratum)
+      );
+      const sourceGrade = (item, key) => item.sources?.[key]?.finalGrade || "";
+      const controls = () => {
+        const items = state.bundle.humanItems;
+        const select = (name, label, values, current) => `<label>${label}<select data-filter="${name}"><option value="">All</option>${unique(values).map(value=>`<option value="${esc(value)}" ${value===current?"selected":""}>${esc(value)}</option>`).join("")}</select></label>`;
+        return `<div class="filters">
+          ${select("batch","Batch",items.map(item=>item.batchId),state.filters.batch)}
+          ${select("model","Candidate model",items.map(item=>item.model),state.filters.model)}
+          ${select("category","Category",items.map(item=>item.category),state.filters.category)}
+          ${select("stratum","Sampling stratum",items.map(item=>item.samplingGrade),state.filters.stratum)}
+        </div>`;
+      };
+      const agreement = (items, key) => {
+        const usable = items.filter(item => grades.includes(item.humanGrade) && grades.includes(sourceGrade(item,key)));
+        const human = Object.fromEntries(grades.map(value=>[value,0]));
+        const llm = Object.fromEntries(grades.map(value=>[value,0]));
+        let matches = 0;
+        usable.forEach(item => { human[item.humanGrade]++; llm[sourceGrade(item,key)]++; if (item.humanGrade === sourceGrade(item,key)) matches++; });
+        const observed = usable.length ? matches/usable.length : 0;
+        const expected = usable.length ? grades.reduce((sum,value)=>sum+(human[value]/usable.length)*(llm[value]/usable.length),0) : 0;
+        return { n:usable.length, matches, observed, kappa:(1-expected) ? (observed-expected)/(1-expected) : null, human, llm };
+      };
+      const pairComparison = (items, first, second) => {
+        const usable = items.filter(item => grades.includes(item.humanGrade) && grades.includes(sourceGrade(item,first)) && grades.includes(sourceGrade(item,second)));
+        const result = { n:usable.length, changed:0, both:0, firstOnly:0, secondOnly:0, neither:0 };
+        usable.forEach(item => {
+          const a = sourceGrade(item,first) === item.humanGrade, b = sourceGrade(item,second) === item.humanGrade;
+          if (sourceGrade(item,first) !== sourceGrade(item,second)) result.changed++;
+          if (a && b) result.both++; else if (a) result.firstOnly++; else if (b) result.secondOnly++; else result.neither++;
+        });
+        return result;
+      };
+      const groupedAgreement = (items, key, dimension) => {
+        const groups = new Map();
+        items.forEach(item => { const value = item[dimension] || "Unspecified"; if (!groups.has(value)) groups.set(value,[]); groups.get(value).push(item); });
+        return [...groups.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true})).map(([name,group]) => {
+          const stats = agreement(group,key);
+          return `<tr><td>${esc(name)}</td><td>${stats.n}</td><td>${stats.matches}/${stats.n}</td><td>${pct(stats.matches,stats.n)}</td><td>${stats.kappa===null?"—":stats.kappa.toFixed(3)}</td></tr>`;
+        });
+      };
+      const score = gradeValue => gradeValue === "correct" ? 1 : gradeValue === "incorrect" ? -1 : 0;
+      const benchmarkBy = (rows, groupField) => {
+        const groups = new Map();
+        rows.forEach(row => { const value = row[groupField]; if (!groups.has(value)) groups.set(value,[]); groups.get(value).push(row); });
+        return [...groups.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true})).map(([name,group]) => {
+          const values = sources.map(source => group.reduce((sum,row)=>sum + score(row[`${source.key}Grade`]),0)/group.length);
+          return `<tr><td>${esc(name)}</td><td>${group.length}</td>${values.map(value=>`<td>${value.toFixed(3)}</td>`).join("")}</tr>`;
+        });
+      };
+      const panelStats = (rows, juryKey) => {
+        let comparisons=0, equal=0, unanimous=0;
+        rows.forEach(row => {
+          const judges = row[`${juryKey}Judges`] || [], decider = row[`${juryKey}Decider`]?.grade;
+          if (!judges.length || !decider) return;
+          if (new Set(judges.map(j=>j.grade)).size === 1) unanimous++;
+          judges.forEach(judge => { comparisons++; if (judge.grade === decider) equal++; });
+        });
+        return { rows:rows.length, comparisons,equal,unanimous };
+      };
+      const renderOverview = () => {
+        const b = state.bundle, progress = b.participantProgress.filter(item=>item.track === "grading");
+        const assigned = progress.reduce((sum,item)=>sum + Number(item.assignedCount||0),0), submitted = progress.reduce((sum,item)=>sum + Number(item.submittedCount||0),0), complete = progress.filter(item=>item.complete).length;
+        const batches = unique(b.humanItems.map(item=>item.batchId));
+        const sourceRows = sources.map(source => {
+          const meta = b.metadata.sourceMetadata?.[source.key] || {};
+          return `<tr><td>${esc(source.label)}</td><td>${esc(meta.fileName || "—")}</td><td>${meta.rows ?? "—"}</td><td class="small">${esc(meta.judgeModels?.join(", ") || "—")}</td><td class="small">${esc(meta.deciderModels?.join(", ") || "—")}</td></tr>`;
+        });
+        $("overview").innerHTML = `
+          <div class="section"><h2>Current snapshot</h2><div class="grid">
+            ${metric("Project",esc(b.metadata.projectId || "—"),"Firebase source")}
+            ${metric("Submitted human grades",submitted,`${pct(submitted,assigned)} of ${assigned} assigned`)}
+            ${metric("Completed grading codes",complete,`${progress.length} active canonical codes`)}
+            ${metric("Human batches",batches.length,batches.join(", ") || "—")}
+            ${metric("Full LLM response pairs",b.fullRows.length,"all evaluated candidate responses")}
+          </div></div>
+          <div class="section"><h2>Snapshot provenance</h2>
+            <p class="muted">Firebase export: <code>${esc(b.metadata.humanExport?.fileName || "—")}</code> · exported ${esc(b.metadata.humanExport?.exportedAt || "—")} · analysis bundle generated ${esc(b.metadata.generatedAt || "—")}</p>
+            ${table(["Configuration","CSV","Rows","Judge(s)","Decider"],sourceRows)}
+          </div>
+          <div class="section"><h2>Canonical code progress</h2>
+            ${table(["Label","Batch","Assigned","Submitted","Complete","Last submission"],progress.map(item=>`<tr><td>${esc(item.label)}</td><td>${esc(item.batchId || "—")}</td><td>${item.assignedCount||0}</td><td>${item.submittedCount||0}</td><td>${item.complete?"Yes":"No"}</td><td class="small">${esc(item.lastSubmittedAt || "—")}</td></tr>`))}
+          </div>`;
+      };
+      const renderHuman = () => {
+        const items = rowsFor();
+        const sourceRows = sources.map(source => { const stats = agreement(items,source.key); return `<tr><td>${esc(source.label)}</td><td>${stats.n}</td><td>${stats.matches}/${stats.n}</td><td>${pct(stats.matches,stats.n)}</td><td>${stats.kappa===null?"—":stats.kappa.toFixed(3)}</td></tr>`; });
+        const claude = pairComparison(items,"highCostClaudeIndividual","highCostClaudeFusion"), tencent = pairComparison(items,"lowCostHY3Individual","lowCostHY3Fusion");
+        const comparisonRow = (label, stats, a, b) => `<tr><td>${label}</td><td>${stats.n}</td><td>${stats.changed} (${pct(stats.changed,stats.n)})</td><td>${stats.both}</td><td>${stats.firstOnly}</td><td>${stats.secondOnly}</td><td>${stats.neither}</td></tr>`;
+        $("human").innerHTML = `
+          <div class="section"><h2>Observed human-validation sample</h2>
+            <p class="muted">${items.length} submitted response pairs match these filters. The study sample is stratified, so pooled agreement is descriptive for the observed sample, not an unweighted population estimate.</p>
+            ${controls()}
+            ${table(["LLM configuration","N","Matches human","Exact agreement","Cohen’s κ"],sourceRows)}
+          </div>
+          <div class="section"><h2>Role comparison against the same human labels</h2>
+            <p class="muted">“Only alone” and “only decider” mean that configuration matches the human grade while the other does not.</p>
+            ${table(["Pair","N","LLM labels differ","Both match","Only alone","Only decider","Neither"],[comparisonRow("Claude: alone vs decider",claude,"alone","decider"),comparisonRow("Tencent: alone vs decider",tencent,"alone","decider")])}
+          </div>
+          <div class="section"><h2>Agreement breakdown</h2>
+            <div class="filters"><label>LLM configuration<select id="humanSource">${sources.map(source=>`<option value="${source.key}" ${source.key===state.source?"selected":""}>${esc(source.label)}</option>`).join("")}</select></label>
+            <label>Break down by<select id="humanBreakdown"><option value="model" ${state.breakdown==="model"?"selected":""}>Candidate model</option><option value="category" ${state.breakdown==="category"?"selected":""}>Category</option><option value="batchId" ${state.breakdown==="batchId"?"selected":""}>Batch</option><option value="samplingGrade" ${state.breakdown==="samplingGrade"?"selected":""}>Sampling stratum</option></select></label></div>
+            ${table(["Group","N","Matches","Exact agreement","Cohen’s κ"],groupedAgreement(items,state.source,state.breakdown))}
+          </div>
+          <div class="section"><h2>Grade composition in this view</h2>${table(["Grade","Human","${esc(sourceLabel(state.source))}"],grades.map(value=>{const stat=agreement(items,state.source);return `<tr><td>${grade(value)}</td><td>${stat.human[value]} (${pct(stat.human[value],stat.n)})</td><td>${stat.llm[value]} (${pct(stat.llm[value],stat.n)})</td></tr>`;}))}</div>`;
+      };
+      const renderBenchmark = () => {
+        const rows = state.bundle.fullRows;
+        const metricTitle = "Net score (Correct +1, Partial 0, Incorrect −1)";
+        const panelHighCost = panelStats(rows,"highCostClaudeFusion"), panelLowCost = panelStats(rows,"lowCostHY3Fusion");
+        const panelRow = (label, stats) => `<tr><td>${esc(label)}</td><td>${stats.rows}</td><td>${pct(stats.equal,stats.comparisons)}</td><td>${pct(stats.unanimous,stats.rows)}</td></tr>`;
+        $("benchmark").innerHTML = `
+          <div class="section"><h2>Full benchmark · all ${rows.length} response pairs</h2>
+            <p class="muted">This section uses the complete four LLM-grade outputs, independently of which responses have human grades so far.</p>
+            <h3>Candidate-model scoreboard · ${esc(metricTitle)}</h3>
+            ${table(["Candidate model","Pairs",...sources.map(source=>esc(source.label))],benchmarkBy(rows,"model"))}
+            <h3>Category performance · ${esc(metricTitle)}</h3>
+            ${table(["Category","Pairs",...sources.map(source=>esc(source.label))],benchmarkBy(rows,"category"))}
+          </div>
+          <div class="section"><h2>Jury mechanics in the full benchmark</h2>
+            <p class="muted">Judge agreement with the decider pools all individual panel-judge comparisons.</p>
+            ${table(["Panel","Response pairs","Judge agreement with decider","Unanimous panels"],[panelRow("High-cost jury / Claude decider",panelHighCost),panelRow("Low-cost jury / Tencent decider",panelLowCost)])}
+          </div>`;
+      };
+      const sourcesForReview = item => sources.map(source => {
+        const detail = item.sources[source.key] || {}, judges = detail.judges || [], decider = detail.decider;
+        return `<div class="rubric"><strong>${esc(source.label)}:</strong> final ${grade(detail.finalGrade)}<br>
+          <span class="small">${judges.map(judge=>`${esc(judge.model || "Judge")}: ${judge.grade}`).join(" · ")}${decider ? ` · ${esc(decider.model || "Decider")}: ${decider.grade}` : ""}</span>
+          ${decider?.justification ? `<div class="small response"><em>Decider justification:</em> ${esc(decider.justification)}</div>` : ""}
+        </div>`;
+      }).join("");
+      const renderReview = () => {
+        const items = rowsFor().slice().sort((a,b)=>a.questionId-b.questionId || a.model.localeCompare(b.model));
+        $("review").innerHTML = `<div class="section"><h2>Submitted response review</h2><p class="muted">The model name and private LLM labels are visible here for analysis only; human graders did not see them.</p>${controls()}
+          <div>${items.length ? items.map(item=>`<details><summary>ID ${item.questionId} · ${esc(item.model)} · human ${item.humanGrade} · ${esc(item.batchId)}</summary>
+            <p><strong>Category:</strong> ${esc(item.category)} &nbsp; <strong>Sampling stratum:</strong> ${esc(item.samplingGrade || "—")}</p>
+            <p class="response"><strong>Question:</strong> ${esc(item.question)}</p><p class="response"><strong>Response:</strong> ${esc(item.response)}</p>
+            <p><strong>Human grade:</strong> ${grade(item.humanGrade)}</p>${sourcesForReview(item)}</details>`).join("") : `<p class="muted">No submitted response pairs match the selected filters.</p>`}</div></div>`;
+      };
+      const render = () => { renderOverview(); renderHuman(); renderBenchmark(); renderReview(); document.querySelectorAll(".tab").forEach(node=>node.classList.toggle("hidden",node.id!==state.tab)); };
+      const showError = message => { $("loadError").textContent=message; $("loadError").classList.remove("hidden"); };
+      const clearError = () => $("loadError").classList.add("hidden");
+      $("fileInput").addEventListener("change", event => {
+        const file = event.target.files?.[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { try {
+          const bundle = JSON.parse(reader.result); if (bundle.schema !== schema || !Array.isArray(bundle.humanItems) || !Array.isArray(bundle.fullRows)) throw new Error("This is not a valid human evaluation result JSON file.");
+          state.bundle=bundle; state.filters={batch:"",model:"",category:"",stratum:""}; clearError(); $("fileState").textContent=`Loaded ${file.name} · ${bundle.humanItems.length} submitted human grades · ${bundle.fullRows.length} full LLM rows`; $("app").classList.remove("hidden");
+          $("globalNotice").textContent="This viewer is a read-only snapshot. Re-export result.json whenever graders submit more work, then load the new bundle."; render();
+        } catch (error) { showError(error.message || "Could not read this file."); } };
+        reader.readAsText(file);
+      });
+      document.addEventListener("click", event => { const button=event.target.closest("[data-tab]"); if (!button || !state.bundle) return; state.tab=button.dataset.tab; document.querySelectorAll("[data-tab]").forEach(node=>node.classList.toggle("active",node===button)); document.querySelectorAll(".tab").forEach(node=>node.classList.toggle("hidden",node.id!==state.tab)); });
+      document.addEventListener("change", event => {
+        if (!state.bundle) return;
+        if (event.target.matches("[data-filter]")) { state.filters[event.target.dataset.filter]=event.target.value; render(); }
+        if (event.target.id === "humanSource") { state.source=event.target.value; render(); }
+        if (event.target.id === "humanBreakdown") { state.breakdown=event.target.value; render(); }
+      });
+    })();
+  </script>
+  <script>
+  (() => {
+    "use strict";
+    document.body.className = "human-eval-redesign h-screen flex flex-col overflow-hidden select-none";
+    document.body.innerHTML = `
+      <header class="glass-panel border-b border-slate-200 px-6 h-16 flex items-center justify-between z-10 flex-shrink-0">
+        <div class="flex items-center gap-3"><div class="bg-slate-900 text-white p-2 rounded-xl"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1 2 5v4c0 5 3.4 8.9 8 10 4.6-1.1 8-5 8-10V5l-8-4Zm0 4.2 4 2V9c0 2.6-1.6 5-4 5.9C7.6 14 6 11.6 6 9V7.2l4-2Z" clip-rule="evenodd"/></svg></div><div><h1 class="text-md font-bold text-slate-800 tracking-tight flex items-center gap-2">TRAP-QA Human Analysis <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full">Evaluator roles</span></h1><p id="cr-subtitle" class="text-[10px] text-slate-400 font-mono hidden"></p></div></div>
+        <div class="flex items-center gap-4"><div id="cr-tabs" class="hidden flex bg-slate-100 border border-slate-200 rounded-lg p-1"><button data-cr-tab="dashboard" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-500 hover:text-slate-800">Dashboard &amp; Stats</button><button data-cr-tab="human" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-500 hover:text-slate-800">Human Validation</button><button data-cr-tab="explorer" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-white text-slate-800 shadow-sm">Response Explorer</button></div><label for="cr-file" class="cursor-pointer bg-slate-900 hover:bg-slate-800 text-white py-2 px-4 rounded-xl shadow-sm transition-all text-xs font-medium">Load result JSON</label><input id="cr-file" type="file" accept=".json,application/json" class="hidden"><input id="cr-rubrics" type="file" accept=".xlsx" class="hidden"></div>
+      </header>
+      <div class="flex-1 flex overflow-hidden">
+        <aside id="cr-sidebar" class="w-80 border-r border-slate-200 overflow-hidden flex-shrink-0 hidden flex flex-col bg-white"><div class="p-4 border-b border-slate-100 bg-slate-50/50"><input id="cr-search" type="text" placeholder="Search ID, question, category..." class="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 mb-3"><div class="flex gap-1.5 mb-3"><button data-cr-quick="all" class="cr-quick px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 bg-slate-100">All</button><button data-cr-quick="role" class="cr-quick px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600">Claude changed</button><button data-cr-quick="split" class="cr-quick px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600">Any role split</button></div><div class="grid grid-cols-2 gap-2"><label class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Batch<select id="cr-batch" class="mt-1 w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-[11px]"></select></label><label class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Category<select id="cr-category" class="mt-1 w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-[11px]"></select></label><label class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Stratum<select id="cr-stratum" class="mt-1 w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-[11px]"></select></label><label class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Candidate<select id="cr-model" class="mt-1 w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-[11px]"></select></label></div><p id="cr-count" class="mt-3 text-[10px] text-slate-400 font-mono"></p></div><div id="cr-question-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1"></div></aside>
+        <main class="flex-1 flex flex-col overflow-hidden bg-slate-50 relative">
+          <div id="cr-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 z-10"><div class="bg-indigo-50 border border-indigo-100 text-indigo-600 p-6 rounded-2xl shadow-sm mb-6">◆</div><h2 class="text-xl font-bold text-slate-800 mb-2">Human Evaluation Results</h2><p class="text-slate-600 max-w-sm text-sm leading-relaxed">Load the <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-mono text-xs text-indigo-700">result.json</code> file.</p><p id="cr-error" class="text-xs text-rose-700 mt-4 hidden"></p></div>
+          <section id="cr-dashboard" class="hidden flex-1 overflow-y-auto p-6"><div class="max-w-7xl mx-auto space-y-6"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"><div><h2 class="text-2xl font-bold tracking-tight text-slate-800">Full benchmark dashboard</h2><p class="text-xs text-slate-500 mt-1">All response pairs, separate from the stratified human sample.</p></div><div class="flex gap-3"><div class="bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2"><label class="text-xs font-semibold text-indigo-900">Configuration <select id="cr-source" class="bg-white border border-indigo-200 rounded-lg text-xs py-1 px-2"></select></label></div><div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-900">Net score · Correct +1 · Partial 0 · Incorrect −1 (×100)</div></div></div><div id="cr-summary" class="grid grid-cols-1 md:grid-cols-4 gap-5"></div><div class="grid grid-cols-1 gap-6"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Overall leaderboard</h3><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-200 text-xs font-semibold text-slate-500"><th class="pb-3 pl-2">Rank</th><th class="pb-3">Candidate model</th><th class="pb-3 text-center">Score</th></tr></thead><tbody id="cr-board" class="divide-y divide-slate-100 text-sm"></tbody></table></div></div></div><div class="grid grid-cols-1 gap-6"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Candidate-model saturation</h3><div class="h-[280px] relative"><canvas id="cr-saturation-chart"></canvas></div></div></div><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Category net score (hardest first)</h3><div class="h-[320px] relative"><canvas id="cr-category-chart"></canvas></div></div><div class="grid grid-cols-1 gap-6"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Partial-grade usage</h3><div class="h-[300px] relative"><canvas id="cr-partial-chart"></canvas></div></div></div><div class="grid grid-cols-1 gap-6"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Panel consensus and split decisions</h3><div id="cr-jury-cards" class="grid grid-cols-2 gap-4"></div><div class="h-[220px] relative mt-4"><canvas id="cr-split-chart"></canvas></div></div></div></div></section>
+          <section id="cr-human" class="hidden flex-1 overflow-y-auto p-6"><div class="max-w-7xl mx-auto space-y-6"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"><div><h2 class="text-2xl font-bold tracking-tight text-slate-800">Human validation</h2><p class="text-xs text-slate-500 mt-1">Sidebar filters define this observed, stratified sample.</p></div></div><div id="cr-human-summary" class="grid grid-cols-1 md:grid-cols-4 gap-5"></div><div class="grid grid-cols-1 gap-6"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Exact agreement with human labels</h3><div class="h-[320px] relative"><canvas id="cr-human-chart"></canvas></div></div></div><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Role comparison against the same human labels</h3><div id="cr-role-table"></div></div></div></section>
+          <section id="cr-explorer" class="hidden flex-1 flex flex-col overflow-hidden"><div class="glass-panel border-b border-slate-200 p-5 flex-shrink-0 z-10 bg-white"><div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-start md:justify-between gap-4"><div class="space-y-2 flex-1"><div class="flex flex-wrap items-center gap-2"><span id="cr-qid" class="bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">ID: —</span><span id="cr-qcat" class="bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider">Category</span><span id="cr-qbatch" class="bg-violet-50 text-violet-700 border border-violet-100 text-[10px] font-semibold px-2.5 py-1 rounded-full">Batch</span></div><h2 id="cr-qtext" class="text-lg font-medium text-slate-900 leading-relaxed">Choose a question ID from the left list.</h2></div><div class="flex-shrink-0 flex items-center gap-2"><span class="text-xs text-slate-500 font-medium">Candidate response:</span><select id="cr-response-model" class="bg-white border border-slate-200 rounded-lg text-xs py-1.5 px-3 text-slate-800"></select></div></div></div><div class="flex-1 overflow-y-auto p-6"><div id="cr-explorer-body" class="max-w-7xl mx-auto"></div></div></section>
+        </main>
+      </div>`;
+
+    const SCHEMA="trapqa-human-evaluation-v1", GRADES=["correct","partial","incorrect"];
+    const LEGACY_SOURCES=[{key:"highCostClaudeIndividual",label:"High-cost individual / Claude",color:"#4f46e5"},{key:"highCostClaudeFusion",label:"High-cost jury / Claude decider",color:"#0891b2"},{key:"lowCostHY3Individual",label:"Low-cost individual / Tencent",color:"#d97706"},{key:"lowCostHY3Fusion",label:"Low-cost jury / Tencent decider",color:"#7c3aed"}];
+    let SOURCES=LEGACY_SOURCES;
+    const GCOL={correct:"#2e9e5b",partial:"#e0a106",incorrect:"#d1495b"};
+    const CATCOL={"Logical Common Sense":{bg:"#ecfdf5",text:"#059669",border:"#a7f3d0"},"Perspective & Contextual Blindness":{bg:"#fff7ed",text:"#ea580c",border:"#fed7aa"},"Linguistic Misdirection & Wordplay":{bg:"#fef2f2",text:"#e11d48",border:"#fecdd3"},"Physical & Spatial Common Sense":{bg:"#f0fdfa",text:"#0d9488",border:"#99f6e4"},"Social & Behavioral Common Sense":{bg:"#eff6ff",text:"#2563eb",border:"#bfdbfe"},"Temporal Common Sense":{bg:"#faf5ff",text:"#9333ea",border:"#e9d5ff"}};
+    const catColor=category=>CATCOL[category]||{bg:"#f1f5f9",text:"#475569",border:"#e2e8f0"};
+    const S={b:null,tab:"explorer",source:"",q:"",model:"",quick:"all",f:{batch:"",category:"",stratum:"",model:"",query:""},charts:{}};
+    const $=id=>document.getElementById(id), esc=x=>String(x??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c])), uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})), mean=a=>{a=a.filter(Number.isFinite);return a.length?a.reduce((s,x)=>s+x,0)/a.length:0}, pct=(a,n)=>n?(100*a/n).toFixed(1)+"%":"—", short=x=>String(x||"—").split("/").pop();
+    const grade=(row,k)=>row.evaluationGrades?.[k]||row[`${k}Grade`]||"", hgrade=(row,k)=>row.evaluationSources?.[k]?.finalGrade||row.sources?.[k]?.finalGrade||"", src=k=>SOURCES.find(x=>x.key===k)||SOURCES[0];
+    const score=g=>({correct:1,partial:0,incorrect:-1}[g]??null);
+    const net100=v=>Number.isFinite(v)?(100*v).toFixed(1):"—";
+    const badge=g=>`<span class="${g==="correct"?"bg-emerald-50 border border-emerald-100 text-emerald-700":g==="partial"?"bg-amber-50 border border-amber-100 text-amber-700":g==="incorrect"?"bg-rose-50 border border-rose-100 text-rose-700":"bg-slate-100 border border-slate-200 text-slate-600"} text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">${esc(g||"—")}</span>`;
+    const tones={indigo:"text-indigo-600",emerald:"text-emerald-600",amber:"text-amber-600",rose:"text-rose-600",violet:"text-violet-600"};
+    const card=(label,value,detail,color="indigo")=>`<div class="glass-panel rounded-2xl p-5 flex items-center justify-between"><div><span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">${esc(label)}</span><div class="text-2xl font-bold ${tones[color]||tones.indigo} font-mono">${value}</div><div class="text-[10px] text-slate-400">${esc(detail||"")}</div></div><div class="${tones[color]||tones.indigo} opacity-20 text-3xl">◆</div></div>`;
+    const table=(hs,rs)=>`<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">${hs.map(h=>`<th class="pb-3 px-2">${h}</th>`).join("")}</tr></thead><tbody class="divide-y divide-slate-100 text-sm">${rs.length?rs.join(""):`<tr><td colspan="${hs.length}" class="py-4 px-2 text-slate-400">No comparable rows.</td></tr>`}</tbody></table></div>`;
+    const opts=({pct=false,max=null}={})=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{beginAtZero:true,max:max??undefined,ticks:{callback:v=>pct?`${v}%`:v}},x:{grid:{display:false}}}});
+    function draw(id,c){if(S.charts[id])S.charts[id].destroy();if(!window.Chart)return;const el=$(id);if(el)S.charts[id]=new Chart(el,c)}
+    function count(){return Object.fromEntries(GRADES.map(g=>[g,0]))} function group(a,key){return a.reduce((o,x)=>{(o[key(x)]??=[]).push(x);return o},{})}
+    function humanItems(){if(!S.b)return[];return S.b.humanItems.filter(x=>(!S.f.batch||x.batch===S.f.batch||x.batchId===S.f.batch)&&(!S.f.category||x.category===S.f.category)&&(!S.f.stratum||x.samplingGrade===S.f.stratum)&&(!S.f.model||x.model===S.f.model)&&(!S.f.query||`${x.questionId} ${x.question} ${x.category}`.toLowerCase().includes(S.f.query.toLowerCase())))}
+    function roleChangeCount(items){return items.filter(item=>evaluatorRolePairs().some(pair=>{const single=hgrade(item,pair.single),fusion=hgrade(item,pair.decider);return GRADES.includes(single)&&GRADES.includes(fusion)&&single!==fusion})).length}
+    function groups(){const map={};humanItems().forEach(x=>{const k=String(x.questionId);(map[k]??={id:x.questionId,question:x.question,category:x.category,items:[]}).items.push(x)});let a=Object.values(map);if(S.quick==="role"||S.quick==="split")a=a.filter(question=>roleChangeCount(question.items)>0);return a.sort((a,b)=>a.id-b.id)}
+    function select(id,vals,current,label){$(id).innerHTML=`<option value="">${label}</option>${uniq(vals).map(x=>`<option value="${esc(x)}" ${x===current?"selected":""}>${esc(x)}</option>`).join("")}`}
+    function sourceOptions(current){return SOURCES.map(x=>`<option value="${x.key}" ${x.key===current?"selected":""}>${esc(x.label)}</option>`).join("")}
+    function renderSide(){const all=S.b.humanItems;select("cr-batch",all.map(x=>x.batchId),S.f.batch,"All batches");select("cr-category",all.map(x=>x.category),S.f.category,"All categories");select("cr-stratum",all.map(x=>x.samplingGrade),S.f.stratum,"All strata");select("cr-model",all.map(x=>x.model),S.f.model,"All candidates");document.querySelectorAll(".cr-quick").forEach(x=>x.className=`cr-quick px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 ${x.dataset.crQuick===S.quick?"bg-slate-100 text-slate-800":"text-slate-600"}`);const qs=groups();if(!qs.some(x=>String(x.id)===String(S.q))){S.q=qs[0]?String(qs[0].id):"";S.model=qs[0]?.items[0]?.model||""}$("cr-count").textContent=`${qs.length} question IDs · ${humanItems().length} submitted responses`;$("cr-question-list").innerHTML=qs.length?qs.map(q=>{const active=String(q.id)===String(S.q),changed=q.items.filter(x=>hgrade(x,"highCostClaudeIndividual")!==hgrade(x,"highCostClaudeFusion")).length,cc=catColor(q.category);return `<button data-cr-question="${q.id}" class="w-full text-left p-3.5 rounded-xl transition-all border flex flex-col gap-2 ${active?"border-slate-300 bg-slate-50 shadow-sm":"border-transparent hover:bg-slate-50"}"><div class="flex justify-between"><span class="font-mono text-xs font-bold ${active?"text-indigo-600":"text-slate-500"}">ID: ${q.id}</span>${changed?`<span class="text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa">Claude split</span>`:`<span class="text-[9px] font-semibold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">${q.items.length} response${q.items.length===1?"":"s"}</span>`}</div><span class="text-xs font-medium text-slate-700 line-clamp-2 leading-relaxed">${esc(q.question)}</span><div class="flex justify-between"><span class="max-w-[185px] truncate text-[9px] font-semibold px-2 py-0.5 rounded-full uppercase" style="background:${cc.bg};color:${cc.text};border:1px solid ${cc.border}">${esc(q.category)}</span>${changed?`<span class="text-[9px] font-bold text-amber-700">Δ ${changed}</span>`:""}</div></button>`}).join(""):`<p class="p-4 text-xs text-slate-400">No submitted responses match the filters.</p>`}
+    function renderExplorer(){const q=groups().find(x=>String(x.id)===String(S.q));if(!q){$("cr-explorer-body").innerHTML=`<div class="glass-panel rounded-2xl p-8 text-sm text-slate-500">Select a question ID from the sidebar.</div>`;return}const ms=q.items.map(x=>x.model).sort();if(!ms.includes(S.model))S.model=ms[0];$("cr-response-model").innerHTML=ms.map(m=>`<option value="${esc(m)}" ${m===S.model?"selected":""}>${esc(m)}</option>`).join("");const x=q.items.find(y=>y.model===S.model)||q.items[0],cc=catColor(x.category);$("cr-qid").textContent=`ID: ${x.questionId}`;$("cr-qcat").textContent=x.category;Object.assign($("cr-qcat").style,{background:cc.bg,color:cc.text,borderColor:cc.border});$("cr-qbatch").textContent=x.batchId;$("cr-qtext").textContent=x.question;const finals=SOURCES.map(d=>`<div class="glass-panel rounded-xl p-3"><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold text-slate-700">${esc(d.label)}</span>${badge(hgrade(x,d.key))}</div><p class="text-[10px] text-slate-400 font-mono truncate mt-1">${esc(x.sources?.[d.key]?.decider?.model||x.sources?.[d.key]?.judges?.[0]?.model||"")}</p></div>`).join("");const details=SOURCES.map(d=>{const v=x.sources?.[d.key]||{},js=v.judges||[],dc=v.decider;return `<div class="glass-panel rounded-2xl p-5 space-y-4"><div class="flex items-center justify-between border-b border-slate-100 pb-3"><div><h3 class="text-sm font-bold text-slate-800">${esc(d.label)}</h3><p class="text-[10px] text-slate-400">Final label</p></div>${badge(v.finalGrade)}</div>${dc?`<div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3"><div class="flex justify-between"><span class="text-xs font-bold text-indigo-900">Decider · ${esc(short(dc.model))}</span>${badge(dc.grade)}</div><p class="text-xs text-indigo-950 leading-relaxed italic mt-2 select-text">${esc(dc.justification||"No justification provided.")}</p></div>`:""}<div class="grid gap-3 ${js.length>1?"md:grid-cols-3":""}">${js.map(j=>`<div class="bg-slate-50 border border-slate-100 rounded-xl p-3"><div class="flex justify-between gap-2"><span class="text-[11px] font-bold text-slate-700">${esc(short(j.model))}</span>${badge(j.grade)}</div><p class="text-xs text-slate-600 leading-relaxed italic mt-2 select-text">${esc(j.justification||"No justification provided.")}</p></div>`).join("")}</div></div>`}).join("");$("cr-explorer-body").innerHTML=`<div class="space-y-6"><div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6"><div class="space-y-6"><section class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Candidate response · ${esc(x.model)}</h3><div class="text-sm text-slate-700 leading-7 whitespace-pre-wrap select-text">${esc(x.response)}</div></section><section class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Rubrics</h3><div class="space-y-3"><div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs text-emerald-950"><strong>Correct:</strong> ${esc(rubric(x).correct||"—")}</div><div class="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-950"><strong>Partial:</strong> ${esc(rubric(x).partial||"—")}</div><div class="bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs text-rose-950"><strong>Incorrect:</strong> ${esc(rubric(x).incorrect||"—")}</div>${rubricNote()}</div></section></div><aside class="space-y-4"><div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Human grade</h3><div class="flex items-center justify-between"><span class="text-lg font-bold text-slate-800">Researcher label</span>${badge(x.humanGrade)}</div><p class="text-[10px] text-slate-400 mt-2">Sampling stratum: ${esc(x.samplingGrade||"—")}</p></div><div class="grid gap-3">${finals}</div></aside></div><section class="space-y-4"><h3 class="text-sm font-bold text-slate-800">LLM grading detail</h3>${details}</section></div>`}
+    function agreement(items,k){const h=count(),l=count();let n=0,m=0;items.forEach(x=>{const g=hgrade(x,k);if(!GRADES.includes(x.humanGrade)||!GRADES.includes(g))return;n++;h[x.humanGrade]++;l[g]++;if(x.humanGrade===g)m++});const po=n?m/n:0,pe=n?GRADES.reduce((s,g)=>s+h[g]/n*l[g]/n,0):0;return{n,m,h,l,exact:po,kappa:1-pe?(po-pe)/(1-pe):null}}
+    function pair(items,a,d){const r={n:0,changed:0,both:0,ao:0,do:0,neither:0};items.forEach(x=>{const aa=hgrade(x,a),dd=hgrade(x,d),h=x.humanGrade;if(!GRADES.includes(aa)||!GRADES.includes(dd)||!GRADES.includes(h))return;r.n++;if(aa!==dd)r.changed++;const am=aa===h,dm=dd===h;if(am&&dm)r.both++;else if(am)r.ao++;else if(dm)r.do++;else r.neither++});return r}
+    function renderHuman(){const it=humanItems(), best=SOURCES.map(d=>({...agreement(it,d.key),d})).sort((a,b)=>b.exact-a.exact)[0];$("cr-human-summary").innerHTML=`${card("Submitted responses",it.length,"current sidebar filters")}${card("Best agreement",best?pct(best.m,best.n):"—",best?.d.label||"—","emerald")}${card("Decider role changes",it.filter(x=>hgrade(x,"highCostClaudeIndividual")!==hgrade(x,"highCostClaudeFusion")).length,`of ${it.length} observed responses`,"amber")}${card("Human batches",uniq(it.map(x=>x.batchId)).length,uniq(it.map(x=>x.batchId)).join(", ")||"—","violet")}`;draw("cr-human-chart",{type:"bar",data:{labels:SOURCES.map(d=>d.label),datasets:[{label:"Exact human agreement (%)",data:SOURCES.map(d=>agreement(it,d.key).exact*100),backgroundColor:SOURCES.map(d=>d.color),borderRadius:6}]},options:opts({pct:true,max:100})});const pairs=[["High-cost panel: alone vs decider",pair(it,"highCostClaudeIndividual","highCostClaudeFusion")],["Low-cost panel: alone vs decider",pair(it,"lowCostHY3Individual","lowCostHY3Fusion")]];$("cr-role-table").innerHTML=table(["Pair","N","Labels differ","Both match","Only alone","Only decider","Neither"],pairs.map(([n,r])=>`<tr><td class="py-3 px-2 font-medium">${n}</td><td class="py-3 px-2 text-center">${r.n}</td><td class="py-3 px-2 text-center">${r.changed} <span class="text-xs text-slate-400">(${pct(r.changed,r.n)})</span></td><td class="py-3 px-2 text-center">${r.both}</td><td class="py-3 px-2 text-center">${r.ao}</td><td class="py-3 px-2 text-center">${r.do}</td><td class="py-3 px-2 text-center">${r.neither}</td></tr>`))}
+    function board(rows,k){return Object.entries(group(rows,x=>x.model)).map(([m,x])=>{const c=count();let sum=0,n=0;x.forEach(r=>{const g=grade(r,k);if(!GRADES.includes(g))return;c[g]++;sum+=score(g);n++});return{m,x,c,n,v:n?sum/n:0}}).sort((a,b)=>b.v-a.v)}
+    /* Superseded legacy dashboard implementation; retained below only until the next full viewer consolidation.
+    function renderDash(){const rows=S.b.fullRows,k=S.source,b=board(rows,k),qs=uniq(rows.map(x=>x.questionId)).length,cats=group(rows,x=>x.category);const hard=Object.entries(cats).map(([c,x])=>[c,mean(x.map(r=>score(grade(r,k))))]).sort((a,b)=>a[1]-b[1])[0];$("cr-source").innerHTML=sourceOptions(k);$("cr-summary").innerHTML=`${card("Response pairs",rows.length,`${qs} questions × ${b.length} models`)}${card("Best model",esc(short(b[0]?.m)),`net score ${net100(b[0]?.v)}`,"emerald")}${card("Mean net score",net100(mean(b.map(x=>x.v))),src(k).label,"amber")}${card("Hardest category",esc(hard?.[0]||"—"),"by net score","rose")}`;$("cr-board").innerHTML=b.map((x,i)=>`<tr><td class="py-3 pl-2 font-mono text-slate-400">${i+1}</td><td class="py-3 font-medium text-slate-800">${esc(x.m)}</td><td class="py-3 text-center font-mono font-bold text-indigo-600">${net100(x.v)}</td></tr>`).join("");const byq=group(rows,x=>x.questionId);const sat=Array.from({length:b.length+1},()=>0);Object.values(byq).forEach(x=>sat[x.filter(r=>grade(r,k)==="correct").length]++);const N=b.length,fewHi=Math.ceil(N/3)-1,someHi=Math.ceil(2*N/3)-1,rng=(lo,hi)=>lo>=hi?String(lo):`${lo}-${hi}`;const satBands=[[`None (0)`,"#d1495b",0,0],[`Few (${rng(1,fewHi)})`,"#e8743b",1,fewHi],[`Some (${rng(fewHi+1,someHi)})`,"#e0a106",fewHi+1,someHi],[`Most (${rng(someHi+1,N-1)})`,"#6aab5b",someHi+1,N-1],[`All (${N})`,"#2e9e5b",N,N]].map(x=>({lab:x[0],col:x[1],v:sat.reduce((s,c,i)=>s+(i>=x[2]&&i<=x[3]?c:0),0)})).filter(x=>x.v>0);draw("cr-saturation-chart",{type:"doughnut",data:{labels:satBands.map(x=>x.lab),datasets:[{data:satBands.map(x=>x.v),backgroundColor:satBands.map(x=>x.col),borderColor:"#fff",borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:"55%",plugins:{legend:{position:"right",labels:{boxWidth:12,font:{size:10},padding:8}}}}});const catRows=Object.entries(cats).map(([c,x])=>[c,mean(x.map(r=>score(grade(r,k))))*100]).sort((a,b)=>a[1]-b[1]);draw("cr-category-chart",{type:"bar",data:{labels:catRows.map(x=>categoryShort[x[0]]||x[0]),datasets:[{label:"Net score",data:catRows.map(x=>x[1]),backgroundColor:catRows.map(x=>x[1]<0?GCOL.incorrect:"#0891b2"),borderRadius:4}]},options:{...opts(),scales:{x:{grid:{display:false}},y:{suggestedMin:0,suggestedMax:100,ticks:{callback:v=>v}}}}});const tp=b.reduce((s,x)=>s+x.c.partial,0),ti=b.reduce((s,x)=>s+x.c.incorrect,0),tf=tp+ti;draw("cr-partial-chart",{type:"doughnut",data:{labels:[`Partial · near-miss (${tp})`,`Incorrect · fully fooled (${ti})`],datasets:[{data:[tp,ti],backgroundColor:[GCOL.partial,GCOL.incorrect],borderColor:"#fff",borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:"55%",plugins:{legend:{position:"right",labels:{boxWidth:12,font:{size:10},padding:8}},title:{display:true,text:tf?`${(100*tp/tf).toFixed(1)}% of failures are near-misses`:"",font:{size:11},color:"#64748b"}}}});const st=jury(rows,"highCostClaudeFusion"),wk=jury(rows,"lowCostHY3Fusion");$("cr-jury-cards").innerHTML=[["High-cost jury unanimous",pct(st.u,st.n)],["Low-cost jury unanimous",pct(wk.u,wk.n)]].map(x=>`<div class="bg-slate-50 border border-slate-100 rounded-xl p-3"><span class="text-[10px] font-semibold text-slate-500 uppercase">${x[0]}</span><div class="font-mono font-bold text-slate-800 text-lg mt-1">${x[1]}</div></div>`).join("");draw("cr-split-chart",{type:"bar",data:{labels:["High-cost jury","Low-cost jury"],datasets:[{label:"Unanimous",data:[100*st.u/st.n,100*wk.u/wk.n],backgroundColor:GCOL.correct,borderRadius:5},{label:"Judge split",data:[100*st.sp/st.n,100*wk.sp/wk.n],backgroundColor:GCOL.partial,borderRadius:5}]},options:opts({pct:true,max:100})})}
+    */
+    function jury(rows,keys){let n=0,u=0,split=0;(keys||[]).forEach(key=>rows.forEach(row=>{const source=row.evaluationSources?.[key]||row.sources?.[key]||{},judges=source.judges||row[`${key}Judges`]||[],decider=source.decider?.grade||row[`${key}Decider`]?.grade;if(!judges.length||!GRADES.includes(decider))return;n++;if(new Set(judges.map(judge=>judge.grade)).size===1)u++;else split++;}));return{n,u,split}}
+    function renderDash(){const rows=S.b.fullRows,k=S.source,b=board(rows,k),qs=uniq(rows.map(row=>row.questionId)).length,cats=group(rows,row=>row.category),hard=Object.entries(cats).map(([category,items])=>[category,mean(items.map(row=>score(grade(row,k))))]).sort((a,b)=>a[1]-b[1])[0];$("cr-source").innerHTML=sourceOptions(k);$("cr-summary").innerHTML=`${card("Response pairs",rows.length,`${qs} questions × ${b.length} models`)}${card("Best model",esc(short(b[0]?.m)),`net score ${net100(b[0]?.v)}`,"emerald")}${card("Mean net score",net100(mean(b.map(row=>row.v))),src(k).label,"amber")}${card("Hardest category",esc(hard?.[0]||"—"),"by net score","rose")}`;$("cr-board").innerHTML=b.map((row,index)=>`<tr><td class="py-3 pl-2 font-mono text-slate-400">${index+1}</td><td class="py-3 font-medium text-slate-800">${esc(row.m)}</td><td class="py-3 text-center font-mono font-bold text-indigo-600">${net100(row.v)}</td></tr>`).join("");const byQuestion=group(rows,row=>row.questionId),saturationCounts=Array.from({length:b.length+1},()=>0);Object.values(byQuestion).forEach(items=>{saturationCounts[items.filter(row=>grade(row,k)==="correct").length]++;});const modelCount=b.length,fewHigh=Math.ceil(modelCount/3)-1,someHigh=Math.ceil(2*modelCount/3)-1,range=(lo,hi)=>lo>=hi?String(lo):`${lo}-${hi}`,bands=[[`None (0)`,"#d1495b",0,0],[`Few (${range(1,fewHigh)})`,"#e8743b",1,fewHigh],[`Some (${range(fewHigh+1,someHigh)})`,"#e0a106",fewHigh+1,someHigh],[`Most (${range(someHigh+1,modelCount-1)})`,"#6aab5b",someHigh+1,modelCount-1],[`All (${modelCount})`,"#2e9e5b",modelCount,modelCount]].map(item=>({label:item[0],color:item[1],value:saturationCounts.reduce((sum,count,index)=>sum+(index>=item[2]&&index<=item[3]?count:0),0)})).filter(item=>item.value>0);draw("cr-saturation-chart",{type:"doughnut",data:{labels:bands.map(item=>item.label),datasets:[{data:bands.map(item=>item.value),backgroundColor:bands.map(item=>item.color),borderColor:"#fff",borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:"55%",plugins:{legend:{position:"right",labels:{boxWidth:12,font:{size:10},padding:8}}}}});const categoryRows=Object.entries(cats).map(([category,items])=>[category,mean(items.map(row=>score(grade(row,k))))*100]).sort((a,b)=>a[1]-b[1]);draw("cr-category-chart",{type:"bar",data:{labels:categoryRows.map(row=>categoryShort[row[0]]||row[0]),datasets:[{label:"Net score",data:categoryRows.map(row=>row[1]),backgroundColor:categoryRows.map(row=>row[1]<0?GCOL.incorrect:"#0891b2"),borderRadius:4}]},options:{...opts(),scales:{x:{grid:{display:false}},y:{suggestedMin:0,suggestedMax:100,ticks:{callback:value=>value}}}}});const partials=b.reduce((sum,row)=>sum+row.c.partial,0),incorrect=b.reduce((sum,row)=>sum+row.c.incorrect,0),failures=partials+incorrect;draw("cr-partial-chart",{type:"doughnut",data:{labels:[`Partial · near-miss (${partials})`,`Incorrect · fully fooled (${incorrect})`],datasets:[{data:[partials,incorrect],backgroundColor:[GCOL.partial,GCOL.incorrect],borderColor:"#fff",borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:"55%",plugins:{legend:{position:"right",labels:{boxWidth:12,font:{size:10},padding:8}},title:{display:true,text:failures?`${(100*partials/failures).toFixed(1)}% of failures are near-misses`:"",font:{size:11},color:"#64748b"}}}});const rolePairs=evaluatorRolePairs(),tiers=[{label:"High-cost jury",keys:rolePairs.filter(pair=>pair.tier==="high").map(pair=>pair.decider)},{label:"Low-cost jury",keys:rolePairs.filter(pair=>pair.tier==="low").map(pair=>pair.decider)}].map(tier=>({...tier,stats:jury(rows,tier.keys)})).filter(tier=>tier.stats.n);$("cr-jury-cards").innerHTML=tiers.map(tier=>`<div class="bg-slate-50 border border-slate-100 rounded-xl p-3"><span class="text-[10px] font-semibold text-slate-500 uppercase">Unanimous panels</span><div class="font-mono font-bold text-slate-800 text-lg mt-1">${pct(tier.stats.u,tier.stats.n)}</div><div class="text-[10px] text-slate-400 mt-1">${tier.label}</div></div>`).join("");draw("cr-split-chart",{type:"bar",data:{labels:tiers.map(tier=>tier.label),datasets:[{label:"Unanimous",data:tiers.map(tier=>100*tier.stats.u/tier.stats.n),backgroundColor:GCOL.correct,borderRadius:5}]},options:opts({pct:true,max:100})})}
+    function load(file){const r=new FileReader();r.onload=()=>{try{const b=JSON.parse(r.result);if(b.schema!==SCHEMA||!Array.isArray(b.humanItems)||!Array.isArray(b.fullRows))throw new Error("This is not a valid human evaluation result JSON file.");S.b=b;S.q="";S.model="";S.quick="all";S.f={batch:"",category:"",stratum:"",model:"",query:""};$("cr-empty").classList.add("hidden");$("cr-sidebar").classList.remove("hidden");$("cr-tabs").classList.remove("hidden");$("cr-subtitle").classList.remove("hidden");$("cr-subtitle").textContent=`${b.metadata.projectId||"project"} · ${b.humanItems.length} submitted human grades · ${b.fullRows.length} full LLM pairs`;render()}catch(e){$("cr-error").textContent=e.message||"Could not read this JSON file.";$("cr-error").classList.remove("hidden")}};r.readAsText(file)}
+    $("cr-file").addEventListener("change",e=>e.target.files?.[0]&&load(e.target.files[0]));$("cr-search").addEventListener("input",e=>{S.f.query=e.target.value;renderSide();renderExplorer();renderHuman()});[["cr-batch","batch"],["cr-category","category"],["cr-stratum","stratum"],["cr-model","model"]].forEach(([id,k])=>$(id).addEventListener("change",e=>{S.f[k]=e.target.value;S.quick="all";render()}));$("cr-source").addEventListener("change",e=>{S.source=e.target.value;renderDash()});$("cr-response-model").addEventListener("change",e=>{S.model=e.target.value;renderExplorer()});document.addEventListener("click",e=>{const t=e.target.closest("[data-cr-tab]");if(t&&S.b)show(t.dataset.crTab);const q=e.target.closest("[data-cr-quick]");if(q&&S.b){S.quick=q.dataset.crQuick;renderSide();renderExplorer()}const x=e.target.closest("[data-cr-question]");if(x&&S.b){S.q=x.dataset.crQuestion;S.model="";renderSide();renderExplorer()}});
+    function show(tab){S.tab=tab;["dashboard","human","explorer"].forEach(name=>$("cr-"+name).classList.toggle("hidden",name!==tab));document.querySelectorAll("[data-cr-tab]").forEach(button=>button.className=`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${button.dataset.crTab===tab?"bg-white text-slate-800 shadow-sm":"text-slate-500 hover:text-slate-800"}`);if(S.b){if(tab==="dashboard")renderDash();if(tab==="human")renderHuman();if(tab==="explorer")renderExplorer()}}
+    function render(){renderSide();show(S.tab)}
+    // Rubrics are read straight from TRAP-QA.xlsx (single source of truth). The result JSON holds none.
+    let rubricsById={};
+    const rubric=item=>rubricsById[String(item.questionId)]||{};
+    const rubricNote=()=>Object.keys(rubricsById).length?"":`<p class="text-xs text-slate-500">Rubrics are read from <span class="font-mono text-slate-600">data/raw/TRAP-QA.xlsx</span>. <label for="cr-rubrics" class="text-indigo-600 font-semibold cursor-pointer underline" style="display:inline">Load it</label> to show them here.</p>`;
+    function loadRubrics(buffer){
+      const book=XLSX.read(buffer,{type:"array"}),rows=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{defval:""}),text=value=>String(value??"").trim();
+      rubricsById=Object.fromEntries(rows.filter(row=>text(row.ID)).map(row=>[text(row.ID),{correct:text(row["Fully Correct"]),partial:text(row["Partially Correct"]),incorrect:text(row["Fully Incorrect"])}]));
+      if(S.b)renderExplorer();
+    }
+    $("cr-rubrics").addEventListener("change",event=>{const file=event.target.files?.[0];if(file)file.arrayBuffer().then(loadRubrics).catch(error=>console.warn("Could not read the rubric workbook:",error));});
+    // Loads by itself when the page is served over http (python -m http.server). A page opened
+    // from disk may not fetch local files, so the "Load it" link is used there instead.
+    (async()=>{for(const url of ["../data/raw/TRAP-QA.xlsx","/data/raw/TRAP-QA.xlsx","data/raw/TRAP-QA.xlsx"]){try{const response=await fetch(url);if(response.ok){loadRubrics(await response.arrayBuffer());return;}}catch{/* not served over http */}}})();
+    // Extra analytic panels are attached after the base viewer is built so they
+    // continue to update with the same loaded bundle and sidebar filters.
+    (function addRoleAnalysisPanels(){
+      const humanRoot=$("cr-human")?.firstElementChild;
+      const roleTableCard=$("cr-role-table")?.closest(".glass-panel");
+      if(humanRoot&&roleTableCard){
+        const agreementRow=document.createElement("div");
+        agreementRow.className="grid grid-cols-1 gap-6";
+        agreementRow.innerHTML=[
+          '<div class="glass-panel rounded-2xl p-5">',
+          '<h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Agreement by category</h3>',
+          '<p class="text-[10px] text-slate-400 mb-3">High-cost jury exact agreement with the submitted human labels within each category.</p>',
+          '<div class="h-[320px] relative"><canvas id="cr-human-category-chart"></canvas></div></div>'
+        ].join("");
+        const supportRow=document.createElement("div");
+        supportRow.id="cr-role-support-row";
+        supportRow.className="grid grid-cols-1 gap-6";
+        supportRow.innerHTML=[
+          '<div class="glass-panel rounded-2xl p-5">',
+          '<h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Human support when roles differ</h3>',
+          '<p class="text-[10px] text-slate-400 mb-3">Only responses where the single judge and decider label differ.</p>',
+          '<div class="h-[300px] relative"><canvas id="cr-human-role-support-chart"></canvas></div></div>'
+        ].join("");
+        const roleTableRow=document.createElement("div");
+        roleTableRow.className="grid grid-cols-1 gap-6";
+        roleTableRow.append(roleTableCard);
+        humanRoot.append(agreementRow);
+        humanRoot.append(roleTableRow);
+        humanRoot.append(supportRow);
+      }
+    })();
+
+    const categoryShort={
+      "Logical Common Sense":"Logical",
+      "Perspective & Contextual Blindness":"Perspective",
+      "Linguistic Misdirection & Wordplay":"Linguistic",
+      "Physical & Spatial Common Sense":"Physical",
+      "Social & Behavioral Common Sense":"Social",
+      "Temporal Common Sense":"Temporal"
+    };
+    const legacyRolePairs=[
+      {label:"Claude",single:"highCostClaudeIndividual",decider:"highCostClaudeFusion",singleColor:"#4f46e5",deciderColor:"#0891b2"},
+      {label:"Tencent",single:"lowCostHY3Individual",decider:"lowCostHY3Fusion",singleColor:"#d97706",deciderColor:"#7c3aed"}
+    ];
+    function evaluatorRolePairs(){
+      if(!Array.isArray(S.b?.evaluationConfigurations)||!S.b.evaluationConfigurations.length)return legacyRolePairs;
+      const grouped={};
+      S.b.evaluationConfigurations.forEach(config=>{
+        if(!["individual","juryFusion"].includes(config.kind))return;
+        const key=`${config.costTier||"other"}::${config.model||config.key}`;
+        const pair=grouped[key]??={tier:config.costTier||"other",model:config.model||config.key};
+        if(config.kind==="individual")pair.single=config.key;
+        else pair.decider=config.key;
+        grouped[key]=pair;
+      });
+      return Object.values(grouped).filter(pair=>pair.single&&pair.decider).map(pair=>({
+        ...pair,label:short(pair.model),singleColor:"#e0a106",deciderColor:"#4c78a8"
+      })).sort((a,b)=>`${a.tier}:${a.label}`.localeCompare(`${b.tier}:${b.label}`));
+    }
+    const renderedSidebar=renderSide;
+    renderSide=function(){
+      renderedSidebar();
+      const byQuestion=group(humanItems(),item=>String(item.questionId));
+      document.querySelectorAll("[data-cr-question]").forEach(button=>{
+        const changed=roleChangeCount(byQuestion[String(button.dataset.crQuestion)]||[]);
+        const headerBadge=button.querySelector("div:first-child span:last-child"),footerDelta=button.querySelector("div:last-child span:last-child");
+        if(changed&&headerBadge)headerBadge.textContent="Role split";
+        if(changed&&footerDelta)footerDelta.textContent=`Δ ${changed}`;
+      });
+    };
+    function groupedAgreement(items,field,order=[]){
+      const grouped=group(items,x=>x[field]||"Unspecified");
+      const labels=[...order.filter(x=>grouped[x]),...Object.keys(grouped).filter(x=>!order.includes(x)).sort()];
+      return {labels,groups:labels.map(label=>grouped[label])};
+    }
+    function roleSupport(items,single,decider){
+      const r={n:0,single:0,decider:0,neither:0};
+      items.forEach(x=>{
+        const a=hgrade(x,single),d=hgrade(x,decider),h=x.humanGrade;
+        if(!GRADES.includes(a)||!GRADES.includes(d)||!GRADES.includes(h)||a===d)return;
+        r.n++;
+        if(a===h)r.single++;
+        else if(d===h)r.decider++;
+        else r.neither++;
+      });
+      return r;
+    }
+    function renderHumanExtras(){
+      const items=humanItems();
+      const category=groupedAgreement(items,"category",Object.keys(CATCOL));
+      draw("cr-human-category-chart",{
+        type:"bar",
+        data:{
+          labels:category.labels.map(x=>categoryShort[x]||x),
+          datasets:[{label:"High-cost jury exact match",data:category.groups.map(g=>agreement(g,"highCostClaudeFusion").exact*100),backgroundColor:"#0891b2",borderRadius:4}]
+        },
+        options:opts({pct:true,max:100})
+      });
+      const support=evaluatorRolePairs().map(pair=>Object.assign({},pair,roleSupport(items,pair.single,pair.decider)));
+      draw("cr-human-role-support-chart",{
+        type:"bar",
+        data:{
+          labels:support.map(x=>`${x.label} (${x.tier||""})`),
+          datasets:[
+            {label:"Individual matches human",data:support.map(x=>x.n?100*x.single/x.n:0),backgroundColor:support.map(x=>x.singleColor),borderRadius:4},
+            {label:"Jury fusion matches human",data:support.map(x=>x.n?100*x.decider/x.n:0),backgroundColor:support.map(x=>x.deciderColor),borderRadius:4},
+            {label:"Neither matches human",data:support.map(x=>x.n?100*x.neither/x.n:0),backgroundColor:"#94a3b8",borderRadius:4}
+          ]
+        },
+        options:{...opts({pct:true,max:100}),indexAxis:"y",plugins:{...opts().plugins,stackedPercentLabels:true},scales:{x:{stacked:true,beginAtZero:true,max:100,ticks:{callback:v=>v+"%"}},y:{stacked:true,grid:{display:false}}}}
+      });
+    }
+    function renderEvaluatorRoleTables(items){
+      const pairs=evaluatorRolePairs().map(rolePair=>({...rolePair,stats:pair(items,rolePair.single,rolePair.decider)}));
+      const card=$("cr-role-table")?.closest(".glass-panel");
+      if(card){const title=card.querySelector("h3");if(title)title.textContent="Role effect: individual vs jury fusion";}
+      const columns=["Evaluator","N","Labels differ","Both match","Individual only","Fusion only","Neither"];
+      const rowsFor=tier=>pairs.filter(pair=>pair.tier===tier).map(pair=>{const stats=pair.stats;return `<tr><td class="py-3 px-2 font-medium">${esc(pair.label)}</td><td class="py-3 px-2 text-center">${stats.n}</td><td class="py-3 px-2 text-center">${stats.changed} <span class="text-xs text-slate-400">(${pct(stats.changed,stats.n)})</span></td><td class="py-3 px-2 text-center">${stats.both}</td><td class="py-3 px-2 text-center">${stats.ao}</td><td class="py-3 px-2 text-center">${stats.do}</td><td class="py-3 px-2 text-center">${stats.neither}</td></tr>`;});
+      const tiers=["high","low"].filter(tier=>pairs.some(pair=>pair.tier===tier));
+      if(!tiers.length){$("cr-role-table").innerHTML="<p class=\"text-sm text-slate-500\">No comparable individual/fusion pairs are available.</p>";return;}
+      $("cr-role-table").innerHTML=`<p class="text-[10px] text-slate-400 mb-4">Each row compares one evaluator grading individually with that same evaluator’s jury-fusion decision on the same human-labeled responses.</p>${tiers.map(tier=>`<h4 class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2">${tier==="high"?"High-cost evaluators":"Low-cost evaluators"}</h4>${table(columns,rowsFor(tier))}`).join("<div class=\"mt-6\"></div>")}`;
+    }
+    const baseRenderHuman=renderHuman;
+    renderHuman=function(){baseRenderHuman();renderHumanExtras()};
+
+    const rotationLabels={id:"rotationLabels",afterDatasetsDraw(chart){
+      const mode=chart.config.options?.plugins?.rotationLabels;if(!mode)return;
+      const ctx=chart.ctx;ctx.save();ctx.font="10px 'Plus Jakarta Sans', sans-serif";ctx.textBaseline="middle";
+      chart.data.datasets.forEach((dataset,di)=>chart.getDatasetMeta(di).data.forEach((bar,index)=>{
+        const value=dataset.data[index];if(!Number.isFinite(value))return;
+        const text=value.toFixed(1),x=bar.x+5,y=mode==="ranked"?bar.y:bar.y+(di===1?8:-8),width=ctx.measureText(text).width;
+        if(mode==="ranked"||di===0){ctx.fillStyle="rgba(255,255,255,.88)";ctx.fillRect(x-2,y-7,width+4,14);}
+        ctx.fillStyle=mode==="ranked"?(Array.isArray(dataset.backgroundColor)?dataset.backgroundColor[index]:dataset.backgroundColor):(di===1?"#33566e":"#8a6400");ctx.fillText(text,x,y);
+      }));ctx.restore();
+    }};
+    const stackedPercentLabels={id:"stackedPercentLabels",afterDatasetsDraw(chart){
+      if(!chart.config.options?.plugins?.stackedPercentLabels)return;
+      const ctx=chart.ctx;ctx.save();ctx.font="600 10px 'Plus Jakarta Sans', sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      chart.data.datasets.forEach((dataset,datasetIndex)=>chart.getDatasetMeta(datasetIndex).data.forEach((bar,index)=>{
+        const value=dataset.data[index];if(!Number.isFinite(value))return;
+        const label=`${value.toFixed(1)}%`,width=Math.abs(bar.x-bar.base);
+        if(width<ctx.measureText(label).width+8)return;
+        ctx.fillStyle="#fff";ctx.fillText(label,(bar.x+bar.base)/2,bar.y);
+      }));ctx.restore();
+    }};
+    const percentBarLabels={id:"percentBarLabels",afterDatasetsDraw(chart){
+      if(!["cr-human-chart","cr-human-category-chart"].includes(chart.canvas?.id))return;
+      const ctx=chart.ctx,top=chart.chartArea?.top??0;ctx.save();ctx.font="600 10px 'Plus Jakarta Sans', sans-serif";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle="#475569";
+      chart.data.datasets.forEach((dataset,datasetIndex)=>chart.getDatasetMeta(datasetIndex).data.forEach((bar,index)=>{
+        const value=dataset.data[index];if(!Number.isFinite(value))return;
+        ctx.fillText(`${value.toFixed(1)}%`,bar.x,Math.max(top+11,bar.y-5));
+      }));ctx.restore();
+    }};
+    Chart.register(rotationLabels,stackedPercentLabels,percentBarLabels);
+    (function addRotationPanels(){
+      const root=$("cr-human")?.firstElementChild;if(!root)return;
+      const rotation=document.createElement("div");rotation.className="grid grid-cols-1 gap-6";
+      rotation.innerHTML=[
+        '<div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Agreement with human labels: individual vs jury fusion</h3><p class="text-[10px] text-slate-400 mb-3">Each row is one decider. The wide blue bar is its final jury-fusion decision; the narrow gold bar is the same model grading individually. A longer blue bar means fusion aligned more closely with human labels. Red row labels identify high-cost evaluators; green labels identify low-cost evaluators.</p><div class="h-[430px] relative"><canvas id="cr-rotation-agreement-chart"></canvas></div></div>',
+        '<div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Agreement by category: individual vs jury fusion</h3><p class="text-[10px] text-slate-400 mb-3">For each category, the bars show mean human agreement across all eight jury-fusion configurations and all eight individual graders.</p><div class="h-[350px] relative"><canvas id="cr-rotation-category-chart"></canvas></div></div>',
+        '<div class="glass-panel rounded-2xl p-5"><h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Role effect when labels differ</h3><p class="text-[10px] text-slate-400 mb-3">When an individual grade and its jury-fusion grade differ, these are the mean shares supported by humans across the four deciders in each cost group.</p><div id="cr-rotation-role-table"></div></div>'
+      ].join("");
+      const pooling=document.createElement("div");pooling.className="glass-panel rounded-2xl p-5";
+      pooling.innerHTML='<h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Jury fusion vs average pooling</h3><p class="text-[10px] text-slate-400 mb-3">For each evaluator configuration, blue is the jury-fusion decision and pink is the three judges’ mean Net Score, rounded to a grade. A longer blue bar means fusion agreed more closely with human labels.</p><div class="h-[430px] relative"><canvas id="cr-fusion-average-chart"></canvas></div>';
+      rotation.insertBefore(pooling,rotation.children[1]);root.append(rotation);
+    })();
+    function rotationOptions(label,tickColors=[]){return{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:34}},plugins:{legend:{reverse:true,labels:{boxWidth:12,font:{size:10}}},rotationLabels:"overlay",tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw.toFixed(1)}%`}}},scales:{x:{min:0,max:100,grid:{color:"#e2e8f0"},ticks:{callback:v=>v+"%"},title:{display:true,text:label,color:"#64748b",font:{size:10}}},y:{grid:{display:false},ticks:{color:context=>tickColors[context.index]||"#334155",font:{weight:context=>tickColors[context.index]?"700":"500",size:10}}}}}};
+    function drawRotation(id,rows,label,colors=[]){draw(id,{type:"bar",data:{labels:rows.map(x=>x.name),datasets:[{label:"Individual grading",data:rows.map(x=>x.solo),backgroundColor:"#e0a106",borderRadius:2,grouped:false,barThickness:9},{label:"Jury fusion",data:rows.map(x=>x.fusion),backgroundColor:"#4c78a8",borderRadius:5,grouped:false,barThickness:22}]},options:rotationOptions(label,colors)});}
+    function averagePooledGrade(judges){
+      const scores={correct:1,partial:0,incorrect:-1},grades={1:"correct",0:"partial",[-1]:"incorrect"};
+      const values=(judges||[]).map(judge=>scores[judge.grade]).filter(Number.isFinite);
+      if(!values.length)return"";
+      return grades[Math.max(-1,Math.min(1,Math.round(values.reduce((sum,value)=>sum+value,0)/values.length)))]||"";
+    }
+    function fusionVsAverageRows(items){
+      return evaluatorRolePairs().map(pair=>{
+        let n=0,fusionMatches=0,averageMatches=0;
+        items.forEach(item=>{
+          const fusion=hgrade(item,pair.decider),source=item.evaluationSources?.[pair.decider]||item.sources?.[pair.decider]||{},average=averagePooledGrade(source.judges);
+          if(!GRADES.includes(item.humanGrade)||!GRADES.includes(fusion)||!GRADES.includes(average))return;
+          n++;if(fusion===item.humanGrade)fusionMatches++;if(average===item.humanGrade)averageMatches++;
+        });
+        return {...pair,n,fusion:n?100*fusionMatches/n:0,average:n?100*averageMatches/n:0};
+      }).filter(row=>row.n).sort((a,b)=>b.fusion-a.fusion);
+    }
+    function renderFusionVsAverage(items){
+      const rows=fusionVsAverageRows(items),colors=rows.map(row=>row.tier==="high"?"#dc2626":"#15803d");
+      draw("cr-fusion-average-chart",{type:"bar",data:{labels:rows.map(row=>row.label),datasets:[
+        {label:"Average pooling of the three judges",data:rows.map(row=>row.average),backgroundColor:"#c0629b",borderRadius:2,grouped:false,barThickness:9},
+        {label:"Jury fusion",data:rows.map(row=>row.fusion),backgroundColor:"#4c78a8",borderRadius:5,grouped:false,barThickness:22}
+      ]},options:rotationOptions("Exact-match agreement with human labels",colors)});
+    }
+    function loadedRoleAgreementRows(items){
+      return evaluatorRolePairs().map(pair=>({name:pair.label,tier:pair.tier,solo:agreement(items,pair.single).exact*100,fusion:agreement(items,pair.decider).exact*100})).sort((a,b)=>b.fusion-a.fusion);
+    }
+    function loadedRoleCategoryRows(items){
+      const pairs=evaluatorRolePairs(),byCategory=group(items,item=>item.category),order=[...Object.keys(CATCOL),...Object.keys(byCategory).filter(category=>!CATCOL[category]).sort()];
+      return order.filter(category=>byCategory[category]?.length).map(category=>({name:category,solo:mean(pairs.map(pair=>agreement(byCategory[category],pair.single).exact*100)),fusion:mean(pairs.map(pair=>agreement(byCategory[category],pair.decider).exact*100))}));
+    }
+    function loadedRoleSummaryRows(items){
+      return ["high","low"].map(tier=>{
+        const stats=evaluatorRolePairs().filter(rolePair=>rolePair.tier===tier).map(rolePair=>pair(items,rolePair.single,rolePair.decider)).filter(stat=>stat.n&&stat.changed);
+        return {tier:tier==="high"?"High cost":"Low cost",changed:mean(stats.map(stat=>100*stat.changed/stat.n)),solo:mean(stats.map(stat=>100*stat.ao/stat.changed)),fusion:mean(stats.map(stat=>100*stat.do/stat.changed)),neither:mean(stats.map(stat=>100*stat.neither/stat.changed))};
+      }).filter(row=>Number.isFinite(row.changed));
+    }
+    function renderRotationPanels(items){
+      const activeItems=items||humanItems(),agreementRows=loadedRoleAgreementRows(activeItems),categoryRows=loadedRoleCategoryRows(activeItems),roleRows=loadedRoleSummaryRows(activeItems);
+      drawRotation("cr-rotation-agreement-chart",agreementRows,"Exact-match agreement with human labels",agreementRows.map(row=>row.tier==="high"?"#dc2626":"#15803d"));
+      drawRotation("cr-rotation-category-chart",categoryRows,"Mean exact-match agreement with human labels");
+      const roleTable=$("cr-rotation-role-table");
+      if(!roleTable)return;
+      const card=roleTable.closest(".glass-panel"),title=card?.querySelector("h3"),description=card?.querySelector("p");
+      if(title)title.textContent="Role effect when labels differ";
+      if(description)description.textContent=`Among role-change cases, human support for individual grading, jury fusion, or neither. Mean role-change rate: ${roleRows.find(row=>row.tier==="High cost")?.changed.toFixed(1)??"—"}% for high cost and ${roleRows.find(row=>row.tier==="Low cost")?.changed.toFixed(1)??"—"}% for low cost.`;
+      roleTable.innerHTML='<div class="h-[240px] relative"><canvas id="cr-rotation-role-chart"></canvas></div>';
+      draw("cr-rotation-role-chart",{type:"bar",data:{labels:roleRows.map(row=>`${row.tier} (${row.changed.toFixed(1)}% change)`),datasets:[
+        {label:"Human supports individual",data:roleRows.map(row=>row.solo),backgroundColor:"#e0a106",borderRadius:3},
+        {label:"Human supports jury fusion",data:roleRows.map(row=>row.fusion),backgroundColor:"#4c78a8",borderRadius:3},
+        {label:"Neither matches human",data:roleRows.map(row=>row.neither),backgroundColor:"#94a3b8",borderRadius:3}
+      ]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12,font:{size:10}}},stackedPercentLabels:true,tooltip:{callbacks:{label:context=>`${context.dataset.label}: ${context.raw.toFixed(1)}%`}}},scales:{x:{stacked:true,beginAtZero:true,max:100,ticks:{callback:value=>value+"%"}},y:{stacked:true,grid:{display:false}}}}});
+    };
+    function arrangeRoleEffectPanels(){
+      const supportRow=$("cr-role-support-row"),roleCard=$("cr-rotation-role-table")?.closest(".glass-panel"),exactCard=$("cr-human-chart")?.closest(".glass-panel"),exactRow=exactCard?.parentElement,pairedCard=$("cr-rotation-agreement-chart")?.closest(".glass-panel"),singleCategoryCard=$("cr-human-category-chart")?.closest(".glass-panel");
+      if(exactRow&&pairedCard){exactCard?.remove();exactRow.replaceWith(pairedCard);}
+      if(singleCategoryCard)singleCategoryCard.parentElement?.remove();
+      if(supportRow&&roleCard){
+        supportRow.className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-6";
+        supportRow.append(roleCard);
+      }
+    }
+    const renderedHuman=renderHuman;
+    renderHuman=function(){
+      renderedHuman();
+      const items=humanItems(),totalIds=uniq(S.b.fullRows.map(row=>row.questionId)).length,coveredIds=uniq(items.map(item=>item.questionId)).length,best=SOURCES.map(d=>({...agreement(items,d.key),d})).sort((a,b)=>b.exact-a.exact)[0];
+      $("cr-human-summary").innerHTML=`${card("Submitted responses",items.length,"current public filters")}${card("Question coverage",`${coveredIds} / ${totalIds}`,"unique TRAP-QA question IDs","violet")}${card("Best agreement",best?pct(best.m,best.n):"—",best?.d.label||"—","emerald")}${card("Decider role changes",items.filter(x=>hgrade(x,"highCostClaudeIndividual")!==hgrade(x,"highCostClaudeFusion")).length,`of ${items.length} observed responses`,"amber")}`;
+      renderEvaluatorRoleTables(items);
+      renderRotationPanels(items);
+      renderFusionVsAverage(items);
+      arrangeRoleEffectPanels();
+    };
+    const renderedHumanSummary=renderHuman;
+    renderHuman=function(){
+      renderedHumanSummary();
+      const items=humanItems(),totalIds=uniq(S.b.fullRows.map(row=>row.questionId)).length,coveredIds=uniq(items.map(item=>item.questionId)).length,best=SOURCES.map(source=>({...agreement(items,source.key),source})).sort((a,b)=>b.exact-a.exact)[0];
+      $("cr-human-summary").innerHTML=`${card("Submitted responses",items.length,"current public filters")}${card("Question coverage",`${coveredIds} / ${totalIds}`,"unique TRAP-QA question IDs","violet")}${card("Best agreement",best?pct(best.m,best.n):"—",best?.source.label||"—","emerald")}${card("Responses with a role change",roleChangeCount(items),`of ${items.length} observed responses`,"amber")}`;
+    };
+    const renderedExplorer=renderExplorer;
+    renderExplorer=function(){renderedExplorer();document.querySelectorAll("#cr-explorer-body p").forEach(node=>{if(node.textContent.trim().startsWith("Sampling stratum:"))node.remove()});};
+    function renderReferenceJuryConsensus(){
+      const referenceTiers=[
+        {label:"High-cost jury",key:"highCostClaudeFusion"},
+        {label:"Low-cost jury",key:"lowCostHY3Fusion"}
+      ].map(tier=>({...tier,stats:jury(S.b.fullRows,[tier.key])})).filter(tier=>tier.stats.n);
+      const cards=$("cr-jury-cards"),canvas=$("cr-split-chart"),chartWrap=canvas?.parentElement;
+      if(!referenceTiers.length){
+        cards.innerHTML=`<p class="text-xs text-slate-400 col-span-2">This bundle does not include reference-jury judge labels.</p>`;
+        if(S.charts["cr-split-chart"])S.charts["cr-split-chart"].destroy();
+        if(chartWrap)chartWrap.classList.add("hidden");
+        return;
+      }
+      cards.innerHTML=referenceTiers.map(tier=>`<div class="bg-slate-50 border border-slate-100 rounded-xl p-3"><span class="text-[10px] font-semibold text-slate-500 uppercase">${esc(tier.label)} unanimous</span><div class="font-mono font-bold text-slate-800 text-lg mt-1">${pct(tier.stats.u,tier.stats.n)}</div><div class="text-[10px] text-slate-400 mt-1">${tier.stats.n.toLocaleString()} response pairs</div></div>`).join("");
+      if(chartWrap)chartWrap.classList.remove("hidden");
+      draw("cr-split-chart",{type:"bar",data:{labels:referenceTiers.map(tier=>tier.label),datasets:[{label:"Unanimous",data:referenceTiers.map(tier=>100*tier.stats.u/tier.stats.n),backgroundColor:GCOL.correct,borderRadius:5}]},options:opts({pct:true,max:100})});
+    }
+    const renderedDashboard=renderDash;
+    renderDash=function(){
+      renderedDashboard();
+      renderReferenceJuryConsensus();
+      const consensusCard=$("cr-jury-cards").closest(".glass-panel");if(consensusCard){const title=consensusCard.querySelector("h3");if(title)title.textContent="Reference jury consensus";}
+      document.querySelectorAll("#cr-dashboard .bg-emerald-50").forEach(node=>{if(node.textContent.includes("Net score"))node.textContent="Scoring: Net Score";});
+      const rows=S.b.fullRows,modelCount=uniq(rows.map(row=>row.model)).length,byQuestion=group(rows,row=>row.questionId),correctCounts=Array.from({length:modelCount+1},()=>0);
+      Object.values(byQuestion).forEach(items=>{correctCounts[items.filter(row=>grade(row,S.source)==="correct").length]++;});
+      const range=(lo,hi)=>lo===hi?String(lo):`${lo}–${hi}`, bands=[[0,0]];
+      for(let lo=1;lo<modelCount;lo+=4)bands.push([lo,Math.min(lo+3,modelCount-1)]);
+      bands.push([modelCount,modelCount]);
+      const palette=["#d1495b","#e2694a","#ec8a3f","#f2a52e","#eecb3e","#c2bd49"], saturation=S.charts["cr-saturation-chart"];
+      if(saturation){const data=bands.map(([lo,hi],index)=>({label:index===0?`None (${range(lo,hi)})`:index===bands.length-1?`All (${range(lo,hi)})`:range(lo,hi),color:palette[index]||"#94a3b8",value:correctCounts.reduce((sum,count,n)=>sum+(n>=lo&&n<=hi?count:0),0)})).filter(item=>item.value>0);saturation.data.labels=data.map(item=>item.label);saturation.data.datasets[0].data=data.map(item=>item.value);saturation.data.datasets[0].backgroundColor=data.map(item=>item.color);saturation.update();}
+    };
+    const renderedApp=render;
+    render=function(){
+      renderedApp();
+      if(S.b){$("cr-subtitle").textContent=`${S.b.humanItems.length} submitted human grades · ${S.b.fullRows.length} evaluated response pairs`;const note=document.querySelector("#cr-human h2 + p");if(note)note.textContent="This 30-per-candidate sample keeps category proportions close to the benchmark, spreads items across questions to maximize coverage, and oversamples partial/incorrect outcomes and role-change cases.";}
+    };
+    const sourcesForBundle=bundle=>Array.isArray(bundle?.evaluationConfigurations)&&bundle.evaluationConfigurations.length?bundle.evaluationConfigurations.map(config=>({key:config.key,label:config.label,color:config.kind==="juryFusion"?"#4c78a8":"#e0a106"})):LEGACY_SOURCES;
+    const configuredApp=render;
+    render=function(){
+      if(S.b){
+        SOURCES=sourcesForBundle(S.b);
+        S.b.humanItems.forEach(item=>{if(item.evaluationSources)item.sources={...(item.sources||{}),...item.evaluationSources};});
+        if(!SOURCES.some(source=>source.key===S.source))S.source=SOURCES.find(source=>source.key==="highCostClaudeFusion")?.key||SOURCES[0]?.key||"";
+      }
+      configuredApp();
+      if(S.b)$("cr-subtitle").textContent=`${S.b.humanItems.length} submitted human grades · ${S.b.fullRows.length} evaluated response pairs · ${SOURCES.length} evaluator configurations`;
+    };
+    // Safe Markdown rendering for candidate responses, rubrics, and LLM rationales.
+    // Text is escaped before formatting, so result JSON cannot inject HTML.
+    function markdownInline(value){let html=esc(String(value??""));html=html.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');return html;}
+    function markdownTableCells(line){return line.trim().replace(/^\||\|$/g,"").split("|").map(cell=>markdownInline(cell.trim()));}
+    function renderMarkdown(value){
+      const lines=String(value??"").replace(/\r\n?/g,"\n").split("\n"),out=[],isTableLine=line=>/^\s*\|?.+\|.+\|?\s*$/.test(line),isTableDivider=line=>markdownTableCells(line).every(cell=>/^:?-{3,}:?$/.test(cell.replace(/<[^>]*>/g,"")));
+      for(let i=0;i<lines.length;){const line=lines[i];if(!line.trim()){i++;continue;}const heading=line.match(/^\s{0,3}(#{1,4})\s+(.+)$/);if(heading){const level=heading[1].length;out.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`);i++;continue;}if(/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)){out.push("<hr>");i++;continue;}if(isTableLine(line)&&i+1<lines.length&&isTableDivider(lines[i+1])){const head=markdownTableCells(line);i+=2;const rows=[];while(i<lines.length&&isTableLine(lines[i])){rows.push(markdownTableCells(lines[i]));i++;}out.push(`<table><thead><tr>${head.map(cell=>`<th>${cell}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${head.map((_,index)=>`<td>${row[index]||""}</td>`).join("")}</tr>`).join("")}</tbody></table>`);continue;}const unordered=line.match(/^\s*[-+*]\s+(.+)$/),ordered=line.match(/^\s*\d+[.)]\s+(.+)$/);if(unordered||ordered){const type=unordered?"ul":"ol",items=[],expression=unordered?/^\s*[-+*]\s+(.+)$/:/^\s*\d+[.)]\s+(.+)$/;while(i<lines.length){const match=lines[i].match(expression);if(!match)break;items.push(`<li>${markdownInline(match[1])}</li>`);i++;}out.push(`<${type}>${items.join("")}</${type}>`);continue;}const paragraph=[];while(i<lines.length&&lines[i].trim()&&!/^\s{0,3}(#{1,4})\s+/.test(lines[i])&&!/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(lines[i])&&!/^\s*[-+*]\s+/.test(lines[i])&&!/^\s*\d+[.)]\s+/.test(lines[i])&&!(isTableLine(lines[i])&&i+1<lines.length&&isTableDivider(lines[i+1]))){paragraph.push(lines[i]);i++;}out.push(`<p>${markdownInline(paragraph.join("\n")).replace(/\n/g,"<br>")}</p>`);}return `<div class="cr-markdown">${out.join("")}</div>`;
+    }
+    const explorerBeforeMarkdown=renderExplorer;
+    renderExplorer=function(){
+      explorerBeforeMarkdown();if(!S.b)return;const question=groups().find(group=>String(group.id)===String(S.q)),item=question?.items.find(row=>row.model===S.model)||question?.items[0];if(!item)return;
+      const body=$("cr-explorer-body"),sections=[...body.querySelectorAll("section")],responseSection=sections.find(section=>section.querySelector("h3")?.textContent.trim().startsWith("Candidate response")),response=responseSection?.querySelector(".select-text");
+      if(response){response.classList.remove("whitespace-pre-wrap");response.innerHTML=renderMarkdown(item.response);}
+      const rubricSection=sections.find(section=>section.querySelector("h3")?.textContent.trim()==="Rubrics"),rubricValues=[rubric(item).correct,rubric(item).partial,rubric(item).incorrect];
+      rubricSection?.querySelectorAll(".space-y-3 > div").forEach((box,index)=>{const label=box.querySelector("strong")?.textContent||"";box.innerHTML=`<strong>${esc(label)}</strong>${renderMarkdown(rubricValues[index]||"—")}`;});
+      body.querySelectorAll("aside p.select-text").forEach(node=>{node.classList.remove("italic");node.innerHTML=renderMarkdown(node.textContent);});
+    };
+    // Extended GitHub-flavored Markdown subset. Raw HTML remains escaped.
+    function markdownInline(value){
+      let html=esc(String(value??"")),tokens=[];const stash=fragment=>`@@TRAPMD${tokens.push(fragment)-1}@@`;
+      html=html.replace(/`([^`]+)`/g,(_,code)=>stash(`<code>${code}</code>`));
+      html=html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>stash(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`));
+      html=html.replace(/~~([^~]+)~~/g,"<s>$1</s>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>");
+      html=html.replace(/(?<!["=])(https?:\/\/[^\s<]+)/g,url=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+      return html.replace(/@@TRAPMD(\d+)@@/g,(_,index)=>tokens[Number(index)]||"");
+    }
+    const markdownCells=line=>line.trim().replace(/^\||\|$/g,"").split("|").map(cell=>cell.trim());
+    const markdownListMatch=line=>line.match(/^(\s*)([-+*]|\d+[.)])\s+(.+)$/);
+    function markdownList(lines,index,indent,ordered){
+      const items=[];
+      while(index<lines.length){const match=markdownListMatch(lines[index]);if(!match||match[1].length!==indent||(/^\d/.test(match[2]))!==ordered)break;let content=match[3],nested="";index++;const next=markdownListMatch(lines[index]||"");if(next&&next[1].length>indent){[nested,index]=markdownList(lines,index,next[1].length,/^\d/.test(next[2]));}const task=content.match(/^\[([ xX])\]\s+(.+)$/);items.push(`<li>${task?`<input type="checkbox" disabled ${task[1].toLowerCase()==="x"?"checked":""}>${markdownInline(task[2])}`:markdownInline(content)}${nested}</li>`);}return [`<${ordered?"ol":"ul"}>${items.join("")}</${ordered?"ol":"ul"}>`,index];
+    }
+    function renderMarkdown(value){
+      const lines=String(value??"").replace(/\r\n?/g,"\n").split("\n"),out=[],isTableLine=line=>/^\s*\|?.+\|.+\|?\s*$/.test(line),isDivider=line=>markdownCells(line).every(cell=>/^:?-{3,}:?$/.test(cell));
+      for(let i=0;i<lines.length;){const line=lines[i];if(!line.trim()){i++;continue;}if(/^```/.test(line)){const language=line.slice(3).trim(),code=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;out.push(`<pre><code${language?` data-language="${esc(language)}"`:""}>${esc(code.join("\n"))}</code></pre>`);continue;}const quote=line.match(/^> ?(.*)$/);if(quote){const quoted=[];while(i<lines.length){const next=lines[i].match(/^> ?(.*)$/);if(!next)break;quoted.push(next[1]);i++;}out.push(`<blockquote>${renderMarkdown(quoted.join("\n"))}</blockquote>`);continue;}const heading=line.match(/^\s{0,3}(#{1,4})\s+(.+)$/);if(heading){const level=heading[1].length;out.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`);i++;continue;}if(/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)){out.push("<hr>");i++;continue;}if(isTableLine(line)&&i+1<lines.length&&isDivider(lines[i+1])){const head=markdownCells(line),alignments=markdownCells(lines[i+1]).map(cell=>cell.startsWith(":")&&cell.endsWith(":")?"center":cell.endsWith(":")?"right":cell.startsWith(":")?"left":"left");i+=2;const rows=[];while(i<lines.length&&isTableLine(lines[i]))rows.push(markdownCells(lines[i++]));out.push(`<table><thead><tr>${head.map((cell,index)=>`<th style="text-align:${alignments[index]}">${markdownInline(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${head.map((_,index)=>`<td style="text-align:${alignments[index]}">${markdownInline(row[index]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table>`);continue;}const list=markdownListMatch(line);if(list){let rendered;[rendered,i]=markdownList(lines,i,list[1].length,/^\d/.test(list[2]));out.push(rendered);continue;}const paragraph=[];while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i])&&!/^> ?/.test(lines[i])&&!/^\s{0,3}(#{1,4})\s+/.test(lines[i])&&!/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(lines[i])&&!markdownListMatch(lines[i])&&!(isTableLine(lines[i])&&i+1<lines.length&&isDivider(lines[i+1]))){paragraph.push(lines[i++]);}out.push(`<p>${markdownInline(paragraph.join("\n")).replace(/\n/g,"<br>")}</p>`);}return `<div class="cr-markdown">${out.join("")}</div>`;
+    }
+    const emptyTitle=document.querySelector("#cr-empty h2");if(emptyTitle)emptyTitle.textContent="TRAP-QA Human Evaluation";
+    
+  })();
+  </script>
+</body>
+</html>

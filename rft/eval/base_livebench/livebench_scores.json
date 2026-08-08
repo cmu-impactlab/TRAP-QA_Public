@@ -1,0 +1,18 @@
+{
+  "model": "trapqa-base",
+  "per_category": {
+    "language": 0.635,
+    "math": 0.5064920356852189,
+    "data_analysis": 0.6962,
+    "reasoning": 0.58,
+    "instruction_following": 0.965
+  },
+  "n_per_category": {
+    "language": 50,
+    "math": 182,
+    "data_analysis": 150,
+    "reasoning": 100,
+    "instruction_following": 200
+  },
+  "overall": 0.6765384071370437
+}

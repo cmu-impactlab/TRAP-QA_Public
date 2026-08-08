@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isCodeActive(code) {
+      return exists(/databases/$(database)/documents/participantCodes/$(code)) &&
+        get(/databases/$(database)/documents/participantCodes/$(code)).data.active == true;
+    }
+
+    function codeDoc(code) {
+      return get(/databases/$(database)/documents/participantCodes/$(code)).data;
+    }
+
+    function isAssigned(code, taskId) {
+      return isCodeActive(code) && taskId in codeDoc(code).assignedTaskIds;
+    }
+
+    match /participantCodes/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow update: if request.resource.data.diff(resource.data).changedKeys().hasOnly(['lastSeenAt']) &&
+        request.resource.data.projectId == resource.data.projectId &&
+        request.resource.data.batchId == resource.data.batchId &&
+        request.resource.data.track == resource.data.track &&
+        request.resource.data.assignedTaskIds == resource.data.assignedTaskIds;
+      allow create, delete: if false;
+
+      match /assignedTasks/{taskId} {
+        allow get: if isAssigned(code, taskId);
+        allow list: if isCodeActive(code);
+        allow write: if false;
+      }
+
+      match /submissions/{taskId} {
+        allow get, list: if isCodeActive(code);
+        allow create, update: if isAssigned(code, taskId) &&
+          codeDoc(code).track == 'grading' &&
+          request.resource.data.participantCode == code &&
+          request.resource.data.taskId == taskId &&
+          request.resource.data.projectId == codeDoc(code).projectId &&
+          request.resource.data.track == 'grading' &&
+          request.resource.data.status == 'submitted';
+        allow delete: if false;
+      }
+    }
+
+    match /projects/{projectId}/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

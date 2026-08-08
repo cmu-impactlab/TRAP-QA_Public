@@ -1,0 +1,136 @@
+{
+    "name": "trapqa@hle",
+    "dataset_name": "hle",
+    "dataset_pretty_name": "Humanity's-Last-Exam",
+    "dataset_description": "\n## Overview\n\nHumanity's Last Exam (HLE) is a comprehensive language model benchmark consisting of 2,500 questions across a broad range of subjects. Created jointly by the Center for AI Safety and Scale AI, it represents one of the most challenging academic benchmarks available.\n\n## Task Description\n\n- **Task Type**: Expert-Level Question Answering\n- **Input**: Question with optional image (14% multimodal)\n- **Output**: Answer with explanation and confidence score\n- **Domains**: Mathematics (41%), Physics (9%), Biology/Medicine (11%), Computer Science/AI (10%), Humanities (9%), Engineering (4%), Chemistry (7%), Other (9%)\n\n## Key Features\n\n- 2,500 expert-level questions across multiple disciplines\n- 14% of questions require multimodal understanding\n- 24% multiple-choice, 76% short-answer exact-match\n- Questions from various academic and professional domains\n- Includes confidence scoring in response format\n\n## Evaluation Notes\n\n- Default evaluation uses the **test** split\n- Primary metric: **Accuracy** with LLM judge\n- Response format includes: Explanation, Answer, and Confidence (0-100%)\n- **Note**: Set `extra_params[\"include_multi_modal\"]` to `False` for text-only models\n- Uses GRADE: C/I format for LLM judge scoring\n",
+    "model_name": "trapqa",
+    "score": 0.1497,
+    "metrics": [
+        {
+            "name": "mean_acc",
+            "num": 2158,
+            "score": 0.1497,
+            "macro_score": 0.1497,
+            "categories": [
+                {
+                    "name": [
+                        "default"
+                    ],
+                    "num": 2158,
+                    "score": 0.1497,
+                    "macro_score": 0.1267,
+                    "subsets": [
+                        {
+                            "name": "Biology/Medicine",
+                            "score": 0.1486,
+                            "num": 222,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Chemistry",
+                            "score": 0.1386,
+                            "num": 101,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Computer Science/AI",
+                            "score": 0.1429,
+                            "num": 224,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Engineering",
+                            "score": 0.1094,
+                            "num": 64,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Humanities/Social Science",
+                            "score": 0.1088,
+                            "num": 193,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Math",
+                            "score": 0.1865,
+                            "num": 976,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Physics",
+                            "score": 0.099,
+                            "num": 202,
+                            "is_aggregate": false
+                        },
+                        {
+                            "name": "Other",
+                            "score": 0.0795,
+                            "num": 176,
+                            "is_aggregate": false
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "analysis": "N/A",
+    "perf_metrics": {
+        "summary": {
+            "n_samples": 2158,
+            "latency": {
+                "mean": 395.690509,
+                "std": 106.950768,
+                "min": 19.892171,
+                "25%": 418.191548,
+                "50%": 448.846753,
+                "75%": 453.769123,
+                "90%": 456.116263,
+                "99%": 458.437742,
+                "max": 459.075294
+            },
+            "throughput": {
+                "avg_output_tps": 36.58,
+                "avg_req_ps": 0.0025
+            },
+            "usage": {
+                "input_tokens": {
+                    "mean": 344.650139,
+                    "std": 656.297162,
+                    "min": 80.0,
+                    "25%": 144.0,
+                    "50%": 209.0,
+                    "75%": 347.0,
+                    "90%": 596.9,
+                    "99%": 1857.09,
+                    "max": 13586.0
+                },
+                "output_tokens": {
+                    "mean": 14476.118165,
+                    "std": 3834.484132,
+                    "min": 735.0,
+                    "25%": 15745.25,
+                    "50%": 16384.0,
+                    "75%": 16384.0,
+                    "90%": 16384.0,
+                    "99%": 16384.0,
+                    "max": 16384.0
+                },
+                "total_tokens": {
+                    "mean": 14820.768304,
+                    "std": 3872.888633,
+                    "min": 848.0,
+                    "25%": 16442.0,
+                    "50%": 16551.0,
+                    "75%": 16680.0,
+                    "90%": 16901.0,
+                    "99%": 18181.74,
+                    "max": 20480.0
+                },
+                "total_input_tokens": 743755,
+                "total_output_tokens": 31239463,
+                "total_tokens_count": 31983218
+            }
+        }
+    },
+    "num": 2158
+}

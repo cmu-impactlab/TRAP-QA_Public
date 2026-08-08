@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environments
+.env
+.venv
+venv/
+env/
+ENV/
+
+# OS generated files
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+
+# Jupyter
+.ipynb_checkpoints
+
+# Internal workspace docs (not for the public repo)
+instructions/
+
+# Firebase/Admin credentials
+secrets/
+*service-account*.json
+.firebase/
+human_evaluation_webapp/.env.local
+human_evaluation_webapp/dist/
+human_evaluation_webapp/node_modules/
+
+# Keep detailed human-evaluation exports local. The one shareable, combined
+# viewer bundle is intentionally kept at data/human_evaluation/result.json.
+data/human_evaluation/*
+!data/human_evaluation/result.json

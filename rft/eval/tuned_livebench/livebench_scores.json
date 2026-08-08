@@ -1,0 +1,18 @@
+{
+  "model": "trapqa-tuned",
+  "per_category": {
+    "language": 0.68,
+    "math": 0.4965732454370956,
+    "data_analysis": 0.7104,
+    "reasoning": 0.56,
+    "instruction_following": 0.96575
+  },
+  "n_per_category": {
+    "language": 50,
+    "math": 182,
+    "data_analysis": 150,
+    "reasoning": 100,
+    "instruction_following": 200
+  },
+  "overall": 0.6825446490874192
+}

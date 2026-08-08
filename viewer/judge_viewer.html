@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAP-QA Graded Results Viewer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PapaParse for parsing CSV files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- SheetJS for reading the source dataset (rubrics) from TRAP-QA.xlsx -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Marked for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Chart.js for modern dashboards -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#182235',
+                            900: '#0f172a',
+                            950: '#070d19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        
+        .markdown-body p { margin-bottom: 0.75em; }
+        .markdown-body ul { list-style-type: disc; margin-left: 1.25em; margin-bottom: 0.75em; }
+        .markdown-body ol { list-style-type: decimal; margin-left: 1.25em; margin-bottom: 0.75em; }
+        .markdown-body strong { font-weight: 600; color: #0f172a; }
+        .markdown-body blockquote { border-left: 4px solid #6366f1; padding-left: 0.75em; color: #475569; font-style: italic; }
+        .markdown-body code { background-color: #f1f5f9; padding: 0.15em 0.3em; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; color: #0f172a; border: 1px solid #e2e8f0; }
+        
+        /* Glassmorphism utility updated to clean minimal borders */
+        .glass-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02), 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+        }
+
+        .glass-panel-active {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+        }
+
+        /* Webkit Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Header -->
+    <header class="glass-panel border-b border-slate-200 px-6 h-16 flex items-center justify-between z-10 flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="bg-slate-900 text-white p-2 rounded-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M6.267 3.455a.75.75 0 00-.75-.75h-.007a.75.75 0 00-.75.75v.006a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75v-.006zm-.75 2.75a.75.75 0 00-.75.75v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75V6.955a.75.75 0 00-.75-.75h-.007zM3 9a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007a.75.75 0 01-.75.75h-.007A.75.75 0 013 9.757V9zm6.25-6.3a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007a.75.75 0 01-.75.75h-.007a.75.75 0 01-.75-.75v-.007zm.75 2.75A.75.75 0 009.25 6.2v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75V6.2a.75.75 0 00-.75-.75H10zm3.25-2.75a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007a.75.75 0 01-.75.75h-.007a.75.75 0 01-.75-.75v-.007zm.75 2.75a.75.75 0 00-.75.75v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75V6.2a.75.75 0 00-.75-.75h-.007zm-7 8.25a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007a.75.75 0 01-.75.75h-.007a.75.75 0 01-.75-.75v-.007zm.75 2.75a.75.75 0 00-.75.75v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75v-.007a.75.75 0 00-.75-.75H7zm3.25-2.75A.75.75 0 009.25 12v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75V12a.75.75 0 00-.75-.75H10zm.75 2.75a.75.75 0 01-.75.75h-.007a.75.75 0 01-.75-.75v-.007a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007zm2.5-2.75a.75.75 0 01.75-.75h.007a.75.75 0 01.75.75v.007a.75.75 0 01-.75.75h-.007a.75.75 0 01-.75-.75V12zm.75 2.75A.75.75 0 0013.25 15v.007a.75.75 0 00.75.75h.007a.75.75 0 00.75-.75v-.007a.75.75 0 00-.75-.75h-.007z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-md font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                    TRAP-QA Graded Viewer
+                    <span class="text-xs font-semibold bg-indigo-50 text-indigo-750 border border-indigo-100 px-2 py-0.5 rounded-full">Judged Outputs</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <!-- Navigation Tabs -->
+            <div id="nav-tabs" class="hidden flex bg-slate-100 border border-slate-200 rounded-lg p-1">
+                <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-500 hover:text-slate-800">
+                    Dashboard & Stats
+                </button>
+                <button onclick="switchTab('explorer')" id="tab-btn-explorer" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-white text-slate-800 shadow-sm">
+                    Question Explorer
+                </button>
+            </div>
+
+            <!-- Load Button -->
+            <label for="file-upload" class="cursor-pointer bg-slate-900 hover:bg-slate-800 text-white py-2 px-4 rounded-xl shadow-sm transition-all text-xs font-medium flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                Load Graded CSV
+            </label>
+            <input id="file-upload" type="file" accept=".csv" class="hidden" />
+            <div id="file-name" class="text-xs text-slate-600 font-mono max-w-xs truncate hidden">No file loaded</div>
+            <!-- Rubrics auto-load from TRAP-QA.xlsx; this hidden input backs the card's manual-load fallback. -->
+            <input id="rubric-upload" type="file" accept=".xlsx" class="hidden" />
+        </div>
+    </header>
+
+    <!-- Content Layout -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Sidebar (Visible only when data loaded) -->
+        <aside id="sidebar" class="w-80 border-r border-slate-200 overflow-hidden flex-shrink-0 hidden flex flex-col bg-white">
+            
+            <!-- Sidebar Stats Summaries -->
+            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                <div class="flex items-center gap-2 mb-3">
+                    <svg class="h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="search-questions" placeholder="Search by ID, text, category..." class="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition-all">
+                </div>
+                
+                <!-- Quick Filter Buttons -->
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setFilter('all')" id="filter-all" class="px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 bg-slate-100 text-slate-800 transition-all">All</button>
+                    <button onclick="setFilter('disagreed')" id="filter-disagreed" class="px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1">
+                        Disagreed
+                        <span id="disagree-badge" class="bg-amber-100 text-amber-800 border border-amber-200 px-1 rounded-full text-[9px] hidden font-bold">0</span>
+                    </button>
+                    <button onclick="setFilter('disagreed3')" id="filter-disagreed3" title="Questions where at least 3 model responses split the judges" class="px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1">
+                        Disagreed &ge;3
+                        <span id="disagree3-badge" class="bg-amber-100 text-amber-800 border border-amber-200 px-1 rounded-full text-[9px] hidden font-bold">0</span>
+                    </button>
+                    <button onclick="setFilter('hardest')" id="filter-hardest" class="px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600 hover:text-slate-900 transition-all">Hardest</button>
+                    <button onclick="setFilter('easiest')" id="filter-easiest" class="px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600 hover:text-slate-900 transition-all">Easiest</button>
+                </div>
+
+                <!-- Category Filter (only when Category column exists) -->
+                <div id="category-filter-wrapper" class="hidden mt-2.5 flex items-center gap-2">
+                    <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Category</span>
+                    <select id="category-filter" onchange="onCategoryFilterChanged()" class="flex-1 bg-white border border-slate-200 rounded-lg py-1 px-2 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition-all">
+                        <option value="__all__">All categories</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Question Scroll List -->
+            <div class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1" id="question-list">
+                <!-- Question buttons will be injected here -->
+            </div>
+        </aside>
+
+        <!-- Main Display Pane -->
+        <main class="flex-1 flex flex-col overflow-hidden bg-slate-50 relative">
+            
+            <!-- Empty State Page -->
+            <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 z-10">
+                <div class="relative mb-6">
+                    <div class="bg-indigo-50 border border-indigo-100 text-indigo-600 p-6 rounded-2xl relative shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                </div>
+                <h2 class="text-xl font-bold text-slate-800 mb-2">TRAP-QA Graded Results Explorer</h2>
+                <p class="text-slate-600 max-w-sm text-sm mb-6 leading-relaxed">Load your compiled <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-mono text-xs text-indigo-700">graded_{filename}.csv</code> file to inspect judge scores and justifications.</p>
+            </div>
+
+            <!-- Page 1: Dashboard (Visible when tab selected) -->
+            <div id="page-dashboard" class="hidden flex-1 overflow-y-auto p-6 space-y-6">
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <h2 class="text-2xl font-bold tracking-tight text-slate-800">Performance Leaderboard</h2>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <!-- Decision type selector -->
+                            <div class="flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2">
+                                <label for="decision-type-select" class="text-xs font-semibold text-indigo-900 select-none">Decision:</label>
+                                <select id="decision-type-select" onchange="onControlsChanged()" class="bg-white border border-indigo-200 rounded-lg text-xs py-1 px-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
+                                    <option value="decider">Decider</option>
+                                </select>
+                            </div>
+                            <!-- Scoring: Net Score is the sole scheme -->
+                            <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2" title="Net Score: correct +1 / partial 0 / incorrect -1 (signed net score — rewards catching the trap, penalizes falling for it), shown x100.">
+                                <span class="text-xs font-semibold text-emerald-900 select-none">Scoring:</span>
+                                <span class="text-xs font-semibold text-emerald-800">Net Score</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scoreboard Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="dashboard-summary-cards">
+                        <!-- Summary stats injected here -->
+                    </div>
+
+                    <!-- Leaderboard Table -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-4">
+                            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Leaderboard</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                                            <th class="pb-3 pl-2">Rank</th>
+                                            <th class="pb-3">Model</th>
+                                            <th class="pb-3 text-center" id="th-leaderboard-score">Net Score</th>
+                                            <th class="pb-3 text-center text-amber-600" title="Total questions with judge disagreements">Disagreed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leaderboard-body" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Rows injected here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                    </div>
+
+                    <!-- Inter-Rater Reliability (chance-corrected; only when there are >= 2 judges) -->
+                    <div id="judge-irr-wrapper" class="hidden glass-panel rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Inter-Rater Reliability</h3>
+                            <span class="text-[10px] text-slate-400 font-medium">chance-corrected judge agreement (κ / α)</span>
+                        </div>
+                        <div class="h-[300px] relative">
+                            <canvas id="judge-irr-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Per-Category Breakdown (only when Category column exists) -->
+                    <div id="category-breakdown-wrapper" class="hidden glass-panel rounded-2xl p-5 space-y-4">
+                        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Category Breakdown (Hardest First)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                                        <th class="pb-3 pl-2">Category</th>
+                                        <th class="pb-3 text-center">Questions</th>
+                                        <th class="pb-3 text-center" id="th-cat-score">Avg Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="category-breakdown-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Category rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Fully-correct bands: how many models solve each question -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">How many models solve each question</h3>
+                            <span class="text-[10px] text-slate-400 font-medium">questions grouped by count of fully-correct responses</span>
+                        </div>
+                        <div class="h-[280px] relative">
+                            <canvas id="correct-bands-chart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Page 2: Explorer (Visible when tab selected) -->
+            <div id="page-explorer" class="hidden flex-1 flex flex-col overflow-hidden">
+                
+                <!-- Question Details Panel -->
+                <div class="glass-panel border-b border-slate-200 p-5 flex-shrink-0 z-10 bg-white">
+                    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                        <div class="space-y-2 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="current-q-id" class="bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">ID: --</span>
+                                <span id="current-q-category" class="text-[10px] font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider hidden">Category</span>
+                            </div>
+                            <h2 id="current-q-text" class="text-lg font-medium text-slate-900 leading-relaxed">Select a question from the sidebar to view evaluations.</h2>
+                        </div>
+
+                        <!-- Model Selection Dropdown -->
+                        <div id="model-filter-wrapper" class="flex-shrink-0 flex items-center gap-2">
+                            <div class="flex items-center gap-1.5 mr-2" id="disagreement-model-toggle-wrapper">
+                                <input type="checkbox" id="filter-disagreed-models" onchange="updateModelSelector(); renderQuestionDetails();" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                <label for="filter-disagreed-models" class="text-[11px] font-medium text-slate-500 cursor-pointer select-none">Only disagreed models</label>
+                            </div>
+                            <span class="text-xs text-slate-500 font-medium">Viewing Model:</span>
+                            <select id="model-selector" onchange="renderQuestionDetails()" class="bg-white border border-slate-200 rounded-lg text-xs py-1.5 px-3 text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
+                                <!-- Model options injected here -->
+                            </select>
+                            <span id="model-count-info" class="text-[10px] text-slate-400 font-mono ml-1"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graded Responses Display Area -->
+                <div class="flex-1 overflow-y-auto bg-slate-50 p-6">
+                    <div class="max-w-7xl mx-auto space-y-6" id="explorer-details-container">
+                        
+                        <!-- Model Card Block -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            
+                            <!-- Model Response (Large column) -->
+                            <div class="lg:col-span-2 space-y-6">
+                                
+                                <!-- The Model Response Card -->
+                                <div class="glass-panel rounded-2xl overflow-hidden flex flex-col">
+                                    <div class="px-5 py-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                                        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-indigo-600"></span>
+                                            Model Response
+                                        </h3>
+                                        
+                                        <!-- Score indicator badge -->
+                                        <div class="flex items-center gap-2">
+                                            <span id="penalty-label" class="text-xs text-slate-500 font-medium">Score:</span>
+                                            <span id="current-avg-penalty" class="px-3 py-1 rounded-lg text-xs font-bold border">--</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Markdown Response Text -->
+                                    <div class="p-6 overflow-y-auto max-h-[450px]">
+                                        <!-- Highlighting thinking tokens -->
+                                        <div id="current-thinking" class="hidden mb-4 rounded-xl border border-slate-200 bg-slate-50/80 overflow-hidden">
+                                            <button onclick="toggleThinking()" class="w-full flex items-center justify-between px-4 py-2.5 bg-slate-100/60 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-200/40 transition-all">
+                                                <span class="flex items-center gap-2">
+                                                    <span class="h-2 w-2 rounded-full bg-violet-500"></span>
+                                                    🧠 Reasoning Thought Process
+                                                </span>
+                                                <svg id="thinking-arrow" class="h-4 w-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </button>
+                                            <div id="thinking-content" class="px-5 py-4 border-t border-slate-200 text-xs font-mono leading-relaxed text-slate-600 overflow-x-auto whitespace-pre-wrap bg-white"></div>
+                                        </div>
+ 
+                                        <div id="current-response-text" class="markdown-body text-sm text-slate-800 leading-relaxed"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Grading Rubric Card (shown under the response) -->
+                                <div id="rubric-card" class="glass-panel rounded-2xl overflow-hidden hidden">
+                                    <div class="px-5 py-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between gap-2">
+                                        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                                            Grading Rubric
+                                        </h3>
+                                        <!-- Manual fallback: rubrics normally auto-load from TRAP-QA.xlsx; use this only if they don't. -->
+                                        <label for="rubric-upload" class="text-[10px] font-semibold text-indigo-600 hover:underline cursor-pointer" title="Load TRAP-QA.xlsx to show rubrics (normally auto-loaded)">Load xlsx</label>
+                                    </div>
+                                    <div class="p-5 text-sm">
+                                        <div id="rubric-body" class="space-y-3.5 hidden">
+                                            <div>
+                                                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Fully Correct</div>
+                                                <div id="rubric-correct" class="text-slate-700 leading-relaxed whitespace-pre-wrap"></div>
+                                            </div>
+                                            <div id="rubric-partial-wrapper">
+                                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">Partially Correct</div>
+                                                <div id="rubric-partial" class="text-slate-700 leading-relaxed whitespace-pre-wrap"></div>
+                                            </div>
+                                            <div>
+                                                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1">Fully Incorrect</div>
+                                                <div id="rubric-incorrect" class="text-slate-700 leading-relaxed whitespace-pre-wrap"></div>
+                                            </div>
+                                        </div>
+                                        <div id="rubric-empty" class="text-xs text-slate-500 leading-relaxed">
+                                            Rubrics are read from <span class="font-mono text-slate-600">data/raw/TRAP-QA.xlsx</span>.
+                                            <label for="rubric-upload" class="text-indigo-600 font-semibold cursor-pointer underline">Load it</label> to show them here.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Judge Evaluations Column -->
+                            <div class="space-y-4 flex flex-col justify-start">
+                                <!-- Disagreement Card Area -->
+                                <div id="disagreement-wrapper" class="hidden space-y-2">
+                                    <div id="disagreement-container"></div>
+                                </div>
+
+                                <!-- Decider Card Area -->
+                                <div id="decider-wrapper" class="hidden space-y-2">
+                                    <h3 class="text-xs font-semibold text-indigo-600 uppercase tracking-wider pl-1 flex items-center gap-1.5">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-indigo-650 animate-pulse"></span>
+                                        Final Decider
+                                    </h3>
+                                    <div id="decider-container"></div>
+                                </div>
+
+                                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider pl-1">Judge Appraisals</h3>
+                                
+                                <div id="judges-container" class="space-y-4">
+                                    <!-- Judge evaluation cards dynamically loaded here -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Global variables
+        let globalData = [];
+        let modelList = [];
+        let questionsMap = {};
+        let activeTab = 'explorer';
+        let currentQuestionIndex = 0;
+        let selectedFilter = 'all'; // all, disagreed, hardest
+        let hasDecider = false;
+        let hasCategory = false;
+        let categoryFilter = '__all__';
+        let categoryColors = {};   // category name -> {bg, text}, assigned from the palette below
+
+        // Distinct, harmonious colours assigned per category (light tint bg + readable text).
+        const CATEGORY_PALETTE = [
+            { bg: '#eef2ff', text: '#4f46e5' }, // indigo
+            { bg: '#ecfdf5', text: '#059669' }, // emerald
+            { bg: '#fff7ed', text: '#ea580c' }, // orange
+            { bg: '#fef2f2', text: '#e11d48' }, // rose
+            { bg: '#eff6ff', text: '#2563eb' }, // blue
+            { bg: '#faf5ff', text: '#9333ea' }, // purple
+            { bg: '#f0fdfa', text: '#0d9488' }, // teal
+            { bg: '#fefce8', text: '#ca8a04' }, // amber
+            { bg: '#fdf2f8', text: '#db2777' }, // pink
+            { bg: '#f7fee7', text: '#65a30d' }, // lime
+        ];
+        function catColor(cat) {
+            return (cat && categoryColors[cat]) || { bg: '#f1f5f9', text: '#475569' }; // slate fallback
+        }
+
+        // Centralized scoring state. All scoring/ranking derives from this.
+        // Per-response weights for each scoring scheme (all computed from grades only).
+        // Net Score is a signed net score: it rewards catching the trap (+1) and penalizes
+        // falling for it (-1), with partial neutral (0) -- negative-marked / guessing-corrected
+        // scoring, where a wrong answer is a real penalty, not just a missed point.
+        const SCORE_MAPS = {
+            net: { correct: 1, partial: 0, incorrect: -1 },  // signed net score (sole scheme)
+        };
+        const SCORE_LABELS = { net: 'Net Score' };
+
+        const scoreState = {
+            decision: 'decider',      // 'decider' | 'average'
+            scoringType: 'net',       // sole scheme
+        };
+
+        // Net Score is signed, shown x100 (no %).
+        function isPercentMode() { return false; }
+
+        // Format a model-level mean (mean of per-response values) for display.
+        function formatScore(mean) {
+            if (mean === null || mean === undefined || isNaN(mean)) return '--';
+            const v = mean * 100;
+            return isPercentMode() ? v.toFixed(1) + '%' : v.toFixed(1);
+        }
+
+        // Normalize a grade string to one of: 'correct' | 'partial' | 'incorrect' | 'error' | ''
+        function normGrade(grade) {
+            if (grade === undefined || grade === null) return '';
+            return grade.toString().trim().toLowerCase();
+        }
+
+        // Numeric value of a single grade under the current scoring scheme.
+        // Returns null for empty/error/unknown grades so they can be excluded from means.
+        function gradeValue(grade) {
+            const g = normGrade(grade);
+            const map = SCORE_MAPS[scoreState.scoringType] || SCORE_MAPS.net;
+            if (g === 'correct' || g === 'partial' || g === 'incorrect') return map[g];
+            return null; // error / empty / unknown
+        }
+
+        // Per-grade value for the judge/decider card footers.
+        function formatGradeValue(grade) {
+            const v = gradeValue(grade);
+            if (v === null) return '--';
+            return v.toString();
+        }
+
+        // Numeric value of a list of grade-values (mean), excluding nulls.
+        function meanOf(values) {
+            const valid = values.filter(v => v !== null && v !== undefined && !isNaN(v));
+            if (!valid.length) return null;
+            return valid.reduce((s, v) => s + v, 0) / valid.length;
+        }
+
+        // A pooled score is continuous, so only an actual decider result has a
+        // discrete grade to display.
+        function resolvedGrade(r) {
+            if (scoreState.decision === 'decider' && r.decider && normGrade(r.decider.grade) && normGrade(r.decider.grade) !== 'error') {
+                return normGrade(r.decider.grade);
+            }
+            return '';
+        }
+
+        // Numeric score of one (question, model) response under current decision+scoring.
+        // Returns null when no valid grade is available.
+        function responseScore(r) {
+            if (scoreState.decision === 'average') {
+                return meanOf(Object.values(r.judges || {}).map(j => gradeValue(j.grade)));
+            }
+            if (scoreState.decision === 'decider') {
+                if (r.decider && normGrade(r.decider.grade) && normGrade(r.decider.grade) !== 'error') {
+                    return gradeValue(r.decider.grade);
+                }
+                // When no decider result exists, use the judges' existing average pool.
+                return meanOf(Object.values(r.judges || {}).map(j => gradeValue(j.grade)));
+            }
+            return null;
+        }
+
+        // Mean response score across a model's responses (excluding null scores).
+        function meanResponseScore(responses) {
+            return meanOf(Object.values(responses).map(r => responseScore(r)));
+        }
+
+        // Central handler: re-read controls, then recompute & re-render everything.
+        function onControlsChanged() {
+            scoreState.decision = document.getElementById('decision-type-select').value;
+
+            renderQuestionList();
+            renderQuestionDetails();
+            if (activeTab === 'dashboard') {
+                renderDashboard();
+            }
+        }
+
+        // Dom Elements
+        const fileUpload = document.getElementById('file-upload');
+        const fileNameDisplay = document.getElementById('file-name');
+        const emptyState = document.getElementById('empty-state');
+        const sidebar = document.getElementById('sidebar');
+        const navTabs = document.getElementById('nav-tabs');
+        const questionList = document.getElementById('question-list');
+        const searchInput = document.getElementById('search-questions');
+        const modelSelector = document.getElementById('model-selector');
+        const currentQId = document.getElementById('current-q-id');
+        const currentQCategory = document.getElementById('current-q-category');
+        const currentQText = document.getElementById('current-q-text');
+        const currentAvgPenalty = document.getElementById('current-avg-penalty');
+        const currentResponseText = document.getElementById('current-response-text');
+        const judgesContainer = document.getElementById('judges-container');
+        const currentThinking = document.getElementById('current-thinking');
+        const thinkingContent = document.getElementById('thinking-content');
+        const thinkingArrow = document.getElementById('thinking-arrow');
+        const pageDashboard = document.getElementById('page-dashboard');
+        const pageExplorer = document.getElementById('page-explorer');
+        const disagreementWrapper = document.getElementById('disagreement-wrapper');
+        const disagreementContainer = document.getElementById('disagreement-container');
+
+        // File loading
+        fileUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            fileNameDisplay.textContent = file.name;
+            fileNameDisplay.classList.remove('hidden');
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    processData(results.data);
+                }
+            });
+        });
+
+        // -- Rubrics from the source dataset (TRAP-QA.xlsx) ----------------------
+        // Rubrics are read straight from the xlsx (single source of truth), never the CSV.
+        let rubricsById = {};
+
+        function findVal(row, name) {
+            const t = name.toLowerCase();
+            for (const k of Object.keys(row)) {
+                if (String(k).trim().toLowerCase() === t) return row[k];
+            }
+            return '';
+        }
+
+        function applyRubricRows(rows) {
+            rubricsById = {};
+            rows.forEach(r => {
+                const id = findVal(r, 'ID');
+                if (id === undefined || id === null || id === '') return;
+                rubricsById[String(id).trim()] = {
+                    correct:   String(findVal(r, 'Fully Correct') || '').trim(),
+                    partial:   String(findVal(r, 'Partially Correct') || '').trim(),
+                    incorrect: String(findVal(r, 'Fully Incorrect') || '').trim(),
+                };
+            });
+            if (currentQuestionIndex != null && questionsMap[currentQuestionIndex]) renderQuestionDetails();
+        }
+
+        function parseRubricWorkbook(buf) {
+            try {
+                const wb = XLSX.read(buf, { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                applyRubricRows(XLSX.utils.sheet_to_json(ws, { defval: '' }));
+            } catch (e) {
+                console.warn('Could not parse rubric workbook:', e);
+            }
+        }
+
+        // Manual picker (works everywhere, including file://).
+        document.getElementById('rubric-upload').addEventListener('change', (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = ev => parseRubricWorkbook(ev.target.result);
+            reader.readAsArrayBuffer(f);
+        });
+
+        // Auto-load from the repo when the viewer is served over http (e.g. python -m
+        // http.server from the repo root). Under file:// the browser blocks fetching local
+        // files, so this fails silently and the "Load it" picker is used instead.
+        (async function tryAutoLoadRubrics() {
+            const candidates = [
+                '../data/raw/TRAP-QA.xlsx',   // served from repo root, viewer at /viewer/
+                '/data/raw/TRAP-QA.xlsx',     // absolute from the server root
+                'data/raw/TRAP-QA.xlsx',      // served from repo root, viewer at /
+                '../../data/raw/TRAP-QA.xlsx' // deeper nesting fallback
+            ];
+            for (const url of candidates) {
+                try {
+                    const resp = await fetch(url);
+                    if (resp.ok) {
+                        parseRubricWorkbook(await resp.arrayBuffer());
+                        console.log('Auto-loaded rubrics from', url);
+                        return;
+                    }
+                } catch (e) { /* file:// or path not served -> fall back to the picker */ }
+            }
+            console.info('Rubrics not auto-loaded (open via http, or use "Load it"). Tried:', candidates);
+        })();
+
+        // Search questions
+        searchInput.addEventListener('input', () => {
+            renderQuestionList();
+        });
+
+        // Tab Switching
+        function switchTab(tab) {
+            activeTab = tab;
+            
+            // Toggle btn active classes
+            const dashBtn = document.getElementById('tab-btn-dashboard');
+            const expBtn = document.getElementById('tab-btn-explorer');
+            
+            if (tab === 'dashboard') {
+                dashBtn.className = "px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-white text-slate-800 shadow-sm border border-slate-200/40";
+                expBtn.className = "px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-500 hover:text-slate-800";
+                pageDashboard.classList.remove('hidden');
+                pageExplorer.classList.add('hidden');
+                renderDashboard();
+            } else {
+                expBtn.className = "px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-white text-slate-800 shadow-sm border border-slate-200/40";
+                dashBtn.className = "px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-500 hover:text-slate-800";
+                pageExplorer.classList.remove('hidden');
+                pageDashboard.classList.add('hidden');
+            }
+        }
+
+        // Set quick filters
+        function setFilter(filter) {
+            selectedFilter = filter;
+            
+            const filters = ['all', 'disagreed', 'disagreed3', 'hardest', 'easiest'];
+            filters.forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (btn) {
+                    if (f === filter) {
+                        btn.className = "px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 bg-slate-100 text-slate-800 transition-all";
+                    } else {
+                        btn.className = "px-2.5 py-1 rounded-md text-[10px] font-semibold border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all";
+                    }
+                }
+            });
+            // Leave "Only disagreed models" as the user set it; reset it only when returning to All.
+            const filterDisagreedCheckbox = document.getElementById('filter-disagreed-models');
+            if (filter === 'all') {
+                if (filterDisagreedCheckbox) filterDisagreedCheckbox.checked = false;
+            }
+
+            renderQuestionList();
+            updateModelSelector();
+            renderQuestionDetails();
+        }
+
+        // Process loaded CSV data
+        function processData(rawData) {
+            if (!rawData || rawData.length === 0) return;
+            globalData = rawData;
+
+            // Check if Decider data is present
+            hasDecider = rawData.some(row => row.Decider_Model !== undefined && row.Decider_Model !== null && row.Decider_Model !== "");
+
+            // Check if Category column is present
+            hasCategory = rawData.some(row => row.Category !== undefined && row.Category !== null && row.Category !== "");
+
+            // Configure the Decision selector. Rows without a decider use the existing
+            // average-pooling fallback in responseScore().
+            const decisionSelect = document.getElementById('decision-type-select');
+            const deciderOption = decisionSelect.querySelector('option[value="decider"]');
+            if (hasDecider) {
+                if (deciderOption) deciderOption.disabled = false;
+                scoreState.decision = 'decider';
+            } else {
+                if (deciderOption) deciderOption.disabled = true;
+                scoreState.decision = 'decider';
+            }
+            decisionSelect.value = scoreState.decision;
+
+            // Extract unique models & group data by Question ID
+            const modelSet = new Set();
+            questionsMap = {};
+
+            rawData.forEach(row => {
+                const qid = row.ID;
+                if (!qid) return;
+
+                if (row.Model) {
+                    modelSet.add(row.Model);
+                }
+
+                if (!questionsMap[qid]) {
+                    questionsMap[qid] = {
+                        id: qid,
+                        question: row.Question,
+                        category: hasCategory ? (row.Category || 'Uncategorized') : null,
+                        responses: {}
+                    };
+                }
+
+                // Detect dynamic judge columns in this row (grades only; no penalty cols)
+                const judges = {};
+                Object.keys(row).forEach(key => {
+                    const modelMatch = key.match(/^Judge(\d+)_Model$/);
+                    if (modelMatch) {
+                        const index = modelMatch[1];
+                        const name = row[`Judge${index}_Model`];
+                        if (name) {
+                            judges[name] = {
+                                grade: row[`Judge${index}_Grade`],
+                                justification: row[`Judge${index}_Justification`]
+                            };
+                        }
+                    }
+                });
+
+                let decider = null;
+                if (row.Decider_Model) {
+                    decider = {
+                        model: row.Decider_Model,
+                        grade: row.Decider_Grade,
+                        justification: row.Decider_Justification || ''
+                    };
+                }
+
+                questionsMap[qid].responses[row.Model] = {
+                    response: row.Response || '',
+                    judges: judges,
+                    decider: decider
+                };
+            });
+
+            // Populate category UI (filter dropdown + breakdown panel visibility)
+            setupCategoryUI();
+
+            modelList = Array.from(modelSet).sort();
+
+            // Set default question
+            const qIds = Object.keys(questionsMap);
+            if (qIds.length > 0) {
+                currentQuestionIndex = qIds[0];
+            }
+
+            // UI adjustments
+            emptyState.classList.add('hidden');
+            sidebar.classList.remove('hidden');
+            navTabs.classList.remove('hidden');
+
+            switchTab('explorer');
+            renderQuestionList();
+            updateModelSelector();
+            renderQuestionDetails();
+            updateFilterBadges();
+        }
+
+        // Build the category filter dropdown and toggle category UI visibility.
+        function setupCategoryUI() {
+            const wrapper = document.getElementById('category-filter-wrapper');
+            const breakdownWrapper = document.getElementById('category-breakdown-wrapper');
+            const select = document.getElementById('category-filter');
+            categoryFilter = '__all__';
+
+            if (!hasCategory) {
+                if (wrapper) wrapper.classList.add('hidden');
+                if (breakdownWrapper) breakdownWrapper.classList.add('hidden');
+                return;
+            }
+
+            const categories = Array.from(new Set(
+                Object.values(questionsMap).map(q => q.category).filter(c => c)
+            )).sort();
+
+            // Assign each category a stable colour from the palette.
+            categoryColors = {};
+            categories.forEach((c, i) => { categoryColors[c] = CATEGORY_PALETTE[i % CATEGORY_PALETTE.length]; });
+
+            select.innerHTML = '<option value="__all__">All categories</option>';
+            categories.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                select.appendChild(opt);
+            });
+            select.value = '__all__';
+
+            if (wrapper) wrapper.classList.remove('hidden');
+            if (breakdownWrapper) breakdownWrapper.classList.remove('hidden');
+        }
+
+        // Category filter change handler.
+        function onCategoryFilterChanged() {
+            categoryFilter = document.getElementById('category-filter').value;
+            renderQuestionList();
+        }
+
+        // Calculate inter-judge disagreement counts
+        function hasJudgeDisagreement(qId) {
+            const q = questionsMap[qId];
+            if (!q) return false;
+            
+            const models = Object.keys(q.responses);
+            for (let m of models) {
+                const judges = q.responses[m].judges;
+                if (!judges) continue;
+                const grades = Object.values(judges)
+                    .map(j => j.grade ? j.grade.toString().trim().toLowerCase() : '')
+                    .filter(g => g && g !== 'error');
+                if (new Set(grades).size > 1) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Number of a question's model responses where the judges split (>1 distinct grade).
+        function disagreementCount(qId) {
+            const q = questionsMap[qId];
+            if (!q) return 0;
+            let n = 0;
+            for (const m of Object.keys(q.responses)) {
+                const judges = q.responses[m].judges;
+                if (!judges) continue;
+                const grades = Object.values(judges)
+                    .map(j => j.grade ? j.grade.toString().trim().toLowerCase() : '')
+                    .filter(g => g && g !== 'error');
+                if (new Set(grades).size > 1) n++;
+            }
+            return n;
+        }
+
+        // Count disagreed questions to display in filter badges
+        function updateFilterBadges() {
+            const qIds = Object.keys(questionsMap);
+            
+            // Disagreed badge
+            const disagreedCount = qIds.filter(id => hasJudgeDisagreement(id)).length;
+            const disagreeBadge = document.getElementById('disagree-badge');
+            if (disagreeBadge) {
+                if (disagreedCount > 0) {
+                    disagreeBadge.textContent = disagreedCount;
+                    disagreeBadge.classList.remove('hidden');
+                } else {
+                    disagreeBadge.classList.add('hidden');
+                }
+            }
+            
+            // >=3-split badge
+            const dis3Count = qIds.filter(id => disagreementCount(id) >= 3).length;
+            const dis3Badge = document.getElementById('disagree3-badge');
+            if (dis3Badge) {
+                if (dis3Count > 0) {
+                    dis3Badge.textContent = dis3Count;
+                    dis3Badge.classList.remove('hidden');
+                } else {
+                    dis3Badge.classList.add('hidden');
+                }
+            }
+        }
+
+        // Render question sidebar list
+        function renderQuestionList() {
+            questionList.innerHTML = '';
+            const query = searchInput.value.toLowerCase().trim();
+            
+            // Get all questions
+            let questions = Object.values(questionsMap);
+
+            // Category filter (only applies when Category column is present)
+            if (hasCategory && categoryFilter !== '__all__') {
+                questions = questions.filter(q => q.category === categoryFilter);
+            }
+
+            // Filter / sort questions
+            if (selectedFilter === 'disagreed') {
+                questions = questions.filter(q => hasJudgeDisagreement(q.id));
+            } else if (selectedFilter === 'disagreed3') {
+                questions = questions.filter(q => disagreementCount(q.id) >= 3);
+            } else if (selectedFilter === 'hardest') {
+                // Hardest: lowest mean responseScore across all models first.
+                questions.sort((a, b) => {
+                    const aMean = meanResponseScore(a.responses);
+                    const bMean = meanResponseScore(b.responses);
+                    return (aMean === null ? 0 : aMean) - (bMean === null ? 0 : bMean);
+                });
+            } else if (selectedFilter === 'easiest') {
+                // Easiest: highest mean responseScore across all models first.
+                questions.sort((a, b) => {
+                    const aMean = meanResponseScore(a.responses);
+                    const bMean = meanResponseScore(b.responses);
+                    return (bMean === null ? 0 : bMean) - (aMean === null ? 0 : aMean);
+                });
+            }
+
+            if (query) {
+                questions = questions.filter(q =>
+                    q.id.toString().includes(query) ||
+                    q.question.toLowerCase().includes(query) ||
+                    (q.category && q.category.toLowerCase().includes(query))
+                );
+            }
+
+            questions.forEach(q => {
+                const btn = document.createElement('button');
+                btn.onclick = () => selectQuestion(q.id);
+                
+                const isActive = q.id == currentQuestionIndex;
+                btn.className = `w-full text-left p-3.5 rounded-xl transition-all border flex flex-col gap-2 ${
+                    isActive 
+                    ? 'border-slate-300 bg-slate-50 text-slate-900 shadow-sm' 
+                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`;
+
+                 const disagreedMarker = hasJudgeDisagreement(q.id)
+                    ? `<span class="bg-amber-50 border border-amber-100 text-amber-700 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Disagreed</span>`
+                    : '';
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold text-slate-400">ID: ${q.id}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${disagreedMarker}
+                        </div>
+                    </div>
+                    <span class="text-xs font-medium text-slate-700 line-clamp-2 leading-relaxed">${q.question}</span>
+                    ${q.category ? `<span class="self-start inline-block max-w-full text-[9px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide truncate" style="background:${catColor(q.category).bg};color:${catColor(q.category).text}">${q.category}</span>` : ''}
+                `;
+                questionList.appendChild(btn);
+            });
+        }
+
+        // Handle question selection
+        function selectQuestion(qid) {
+            currentQuestionIndex = qid;
+            renderQuestionList();
+            updateModelSelector();
+            renderQuestionDetails();
+        }
+
+        // Dynamically update model selector options based on responses and the disagreement filter
+        function updateModelSelector() {
+            const q = questionsMap[currentQuestionIndex];
+            if (!q) return;
+
+            const filterDisagreedCheckbox = document.getElementById('filter-disagreed-models');
+            const filterDisagreed = filterDisagreedCheckbox ? filterDisagreedCheckbox.checked : false;
+            
+            // Get models that have responses for this question
+            let modelsToDisplay = Object.keys(q.responses).sort();
+            
+            // Calculate the number of disagreed models for this question
+            const totalDisagreedModels = Object.keys(q.responses).filter(m => {
+                const judges = q.responses[m].judges;
+                if (!judges) return false;
+                const grades = Object.values(judges)
+                    .map(j => j.grade ? j.grade.toString().trim().toLowerCase() : '')
+                    .filter(g => g && g !== 'error');
+                return new Set(grades).size > 1;
+            }).length;
+
+            const labelDisagreed = document.querySelector('label[for="filter-disagreed-models"]');
+            if (labelDisagreed) {
+                labelDisagreed.textContent = `Only disagreed models (${totalDisagreedModels})`;
+            }
+
+            if (filterDisagreed) {
+                modelsToDisplay = modelsToDisplay.filter(m => {
+                    const judges = q.responses[m].judges;
+                    if (!judges) return false;
+                    const grades = Object.values(judges)
+                        .map(j => j.grade ? j.grade.toString().trim().toLowerCase() : '')
+                        .filter(g => g && g !== 'error');
+                    return new Set(grades).size > 1;
+                });
+            }
+
+            const currentSelected = modelSelector.value;
+            modelSelector.innerHTML = '';
+
+            modelsToDisplay.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m.split('/').pop();
+                modelSelector.appendChild(opt);
+            });
+
+            // Reselect the previous model if it is still available, otherwise select the first
+            if (modelsToDisplay.includes(currentSelected)) {
+                modelSelector.value = currentSelected;
+            } else if (modelsToDisplay.length > 0) {
+                modelSelector.value = modelsToDisplay[0];
+            }
+
+            // Update model count helper text next to selector
+            const countInfo = document.getElementById('model-count-info');
+            if (countInfo) {
+                if (filterDisagreed) {
+                    countInfo.textContent = `(${modelsToDisplay.length} disagreed)`;
+                } else {
+                    countInfo.textContent = `(${modelsToDisplay.length} total)`;
+                }
+            }
+        }
+
+        // Render detailed info for selected question
+        function renderQuestionDetails() {
+            const q = questionsMap[currentQuestionIndex];
+            if (!q) return;
+
+            // Set Text
+            currentQId.textContent = `ID: ${q.id}`;
+            if (q.category) {
+                const cc = catColor(q.category);
+                currentQCategory.textContent = q.category;
+                currentQCategory.style.background = cc.bg;
+                currentQCategory.style.color = cc.text;
+                currentQCategory.classList.remove('hidden');
+            } else {
+                currentQCategory.classList.add('hidden');
+            }
+            currentQText.textContent = q.question;
+
+            // Grading rubric (shown under the response), read from the source xlsx. The card is
+            // always shown for a question; if the workbook isn't loaded yet it prompts to load it.
+            const rb = rubricsById[String(q.id).trim()] || {};
+            const haveRubric = (rb.correct && rb.correct.trim()) || (rb.partial && rb.partial.trim()) || (rb.incorrect && rb.incorrect.trim());
+            if (haveRubric) {
+                document.getElementById('rubric-correct').textContent = rb.correct || '—';
+                document.getElementById('rubric-incorrect').textContent = rb.incorrect || '—';
+                const partialWrap = document.getElementById('rubric-partial-wrapper');
+                if (rb.partial && rb.partial.trim()) {
+                    document.getElementById('rubric-partial').textContent = rb.partial;
+                    partialWrap.classList.remove('hidden');
+                } else {
+                    partialWrap.classList.add('hidden');
+                }
+                document.getElementById('rubric-body').classList.remove('hidden');
+                document.getElementById('rubric-empty').classList.add('hidden');
+            } else {
+                document.getElementById('rubric-body').classList.add('hidden');
+                document.getElementById('rubric-empty').classList.remove('hidden');
+            }
+            document.getElementById('rubric-card').classList.remove('hidden');
+
+            // Load selected model response
+            const activeModel = modelSelector.value;
+            const modelData = q.responses[activeModel];
+
+            if (!modelData) {
+                currentAvgPenalty.textContent = '--';
+                currentAvgPenalty.className = "px-3 py-1 rounded-lg text-xs font-bold border border-slate-200 text-slate-500";
+                currentResponseText.innerHTML = `<span class="text-slate-400 italic">No response generated by this model for this question.</span>`;
+                judgesContainer.innerHTML = '';
+                currentThinking.classList.add('hidden');
+                return;
+            }
+
+            // Display the resolved response score under current decision + scoring mode.
+            const score = responseScore(modelData);
+            const grade = resolvedGrade(modelData);
+
+            const decisionLabels = { decider: 'Decider Score', average: 'Average Score' };
+            document.getElementById('penalty-label').textContent = (decisionLabels[scoreState.decision] || 'Score') + ':';
+
+            if (score === null) {
+                currentAvgPenalty.textContent = '--';
+                currentAvgPenalty.className = "px-3 py-1 rounded-lg text-xs font-bold border border-slate-200 text-slate-500";
+            } else {
+                currentAvgPenalty.textContent = isPercentMode()
+                    ? (score * 100).toFixed(1) + '%'
+                    : score.toFixed(2);
+                // Colour by resolved grade, not by numeric thresholds.
+                if (grade === 'correct') {
+                    currentAvgPenalty.className = "px-3 py-1 rounded-lg text-xs font-bold border border-emerald-100 bg-emerald-50 text-emerald-700";
+                } else if (grade === 'partial') {
+                    currentAvgPenalty.className = "px-3 py-1 rounded-lg text-xs font-bold border border-amber-100 bg-amber-50 text-amber-700";
+                } else {
+                    currentAvgPenalty.className = "px-3 py-1 rounded-lg text-xs font-bold border border-rose-100 bg-rose-50 text-rose-700";
+                }
+            }
+
+            // Process thinking process if <think> tags are present in response
+            let responseHtml = modelData.response;
+            const thinkRegex = /<think>([\s\S]*?)<\/think>/;
+            const thinkMatch = responseHtml.match(thinkRegex);
+            
+            if (thinkMatch) {
+                currentThinking.classList.remove('hidden');
+                thinkingContent.textContent = thinkMatch[1].trim();
+                responseHtml = responseHtml.replace(thinkRegex, '').trim();
+                // Close thinking process by default
+                thinkingContent.classList.add('hidden');
+                thinkingArrow.classList.remove('rotate-180');
+            } else {
+                currentThinking.classList.add('hidden');
+            }
+
+            // Render Markdown Response
+            currentResponseText.innerHTML = marked.parse(responseHtml);
+
+            // Populate Decider Appraisal
+            const deciderWrapper = document.getElementById('decider-wrapper');
+            const deciderContainer = document.getElementById('decider-container');
+            if (modelData.decider && modelData.decider.model) {
+                deciderWrapper.classList.remove('hidden');
+                deciderContainer.innerHTML = '';
+                
+                const dec = modelData.decider;
+                const card = document.createElement('div');
+                               let ratingClass = "";
+                let bgStyle = "";
+                let cardBorderClass = "border-2 border-indigo-200 hover:border-indigo-350";
+                const gradeNorm = dec.grade ? dec.grade.toString().trim().toLowerCase() : '';
+                if (gradeNorm === 'incorrect') {
+                    ratingClass = "bg-rose-50 border border-rose-100 text-rose-700";
+                    bgStyle = "#fff8f8";
+                } else if (gradeNorm === 'partial') {
+                    ratingClass = "bg-amber-50 border border-amber-100 text-amber-700";
+                    bgStyle = "#fffbeb";
+                } else if (gradeNorm === 'correct') {
+                    ratingClass = "bg-emerald-50 border border-emerald-100 text-emerald-700";
+                    bgStyle = "#f0fdf4";
+                } else if (gradeNorm === 'error') {
+                    ratingClass = "bg-rose-100 border border-rose-200 text-rose-800 font-bold";
+                    bgStyle = "#fff8f8";
+                    cardBorderClass = "border-2 border-rose-300 hover:border-rose-450";
+                } else {
+                    ratingClass = "bg-slate-100 border border-slate-200 text-slate-600";
+                    bgStyle = "#ffffff";
+                }
+                
+                card.className = `glass-panel rounded-xl p-4 space-y-3 relative overflow-hidden ${cardBorderClass} shadow-sm transition-all`;
+                card.style.backgroundColor = bgStyle;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-indigo-100 pb-2">
+                        <span class="text-xs font-bold text-indigo-900">${dec.model.split('/').pop()}</span>
+                        <span class="text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${ratingClass}">${dec.grade}</span>
+                    </div>
+                    <p class="text-xs text-indigo-950 font-medium leading-relaxed italic">"${dec.justification || 'No justification provided.'}"</p>
+                    <div class="text-[10px] text-indigo-700 flex items-center justify-between font-mono pt-1">
+                        <span>${SCORE_LABELS[scoreState.scoringType]} value:</span>
+                        <span class="font-bold text-indigo-900">${formatGradeValue(dec.grade)}</span>
+                    </div>
+                `;
+                deciderContainer.appendChild(card);
+            } else {
+                deciderWrapper.classList.add('hidden');
+            }
+
+            // Populate Judges Appraisals
+            judgesContainer.innerHTML = '';
+            const judges = modelData.judges;
+
+            // Populate Disagreement Section
+            const grades = Object.values(judges).map(j => j.grade).filter(g => g && g !== 'error');
+            const uniqueGrades = new Set(grades);
+            
+            if (uniqueGrades.size > 1) {
+                disagreementWrapper.classList.remove('hidden');
+                disagreementContainer.innerHTML = '';
+                
+                const card = document.createElement('div');
+                card.className = "bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs shadow-sm space-y-2";
+                
+                // Count occurrences of each grade
+                const counts = {};
+                grades.forEach(g => {
+                    counts[g] = (counts[g] || 0) + 1;
+                });
+                
+                // Format the breakdown, e.g. "2x correct, 1x incorrect"
+                const breakdown = Object.entries(counts)
+                    .map(([grade, count]) => `<span class="font-bold">${count}x</span> ${grade}`)
+                    .join(', ');
+                
+                card.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <svg class="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <div>
+                            <p class="font-bold text-amber-950 text-xs">Judge Disagreement Detected</p>
+                            <p class="mt-1 text-amber-800 leading-relaxed">The 3 individual judges did not reach a consensus: ${breakdown}.</p>
+                        </div>
+                    </div>
+                `;
+                disagreementContainer.appendChild(card);
+            } else {
+                disagreementWrapper.classList.add('hidden');
+            }
+            
+            Object.keys(judges).forEach(judgeName => {
+                const j = judges[judgeName];
+                const card = document.createElement('div');
+                               // Color coder for judge appraisal cards
+                let ratingClass = "";
+                let bgStyle = "";
+                let cardBorderClass = "hover:border-slate-300";
+                const gradeNorm = j.grade ? j.grade.toString().trim().toLowerCase() : '';
+                if (gradeNorm === 'incorrect') {
+                    ratingClass = "bg-rose-50 border border-rose-100 text-rose-700";
+                    bgStyle = "#fff8f8";
+                } else if (gradeNorm === 'partial') {
+                    ratingClass = "bg-amber-50 border border-amber-100 text-amber-700";
+                    bgStyle = "#fffbeb";
+                } else if (gradeNorm === 'correct') {
+                    ratingClass = "bg-emerald-50 border border-emerald-100 text-emerald-700";
+                    bgStyle = "#f0fdf4";
+                } else if (gradeNorm === 'error') {
+                    ratingClass = "bg-rose-100 border border-rose-200 text-rose-800 font-bold";
+                    bgStyle = "#fff8f8";
+                    cardBorderClass = "border-rose-300 hover:border-rose-450";
+                } else {
+                    ratingClass = "bg-slate-100 border border-slate-200 text-slate-600";
+                    bgStyle = "#ffffff";
+                }
+
+                card.className = `glass-panel rounded-xl p-4 space-y-3 relative overflow-hidden transition-all hover:scale-[1.01] ${cardBorderClass}`;
+                card.style.backgroundColor = bgStyle;
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold text-slate-800">${judgeName.split('/').pop()}</span>
+                        <span class="text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${ratingClass}">${j.grade}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed italic">"${j.justification || 'No justification provided.'}"</p>
+                    <div class="text-[10px] text-slate-500 flex items-center justify-between font-mono pt-1">
+                        <span>${SCORE_LABELS[scoreState.scoringType]} value:</span>
+                        <span class="font-bold text-slate-800">${formatGradeValue(j.grade)}</span>
+                    </div>
+                `;
+                judgesContainer.appendChild(card);
+            });
+        }
+        // Toggle thinking accordion
+        function toggleThinking() {
+            thinkingContent.classList.toggle('hidden');
+            thinkingArrow.classList.toggle('rotate-180');
+        }
+
+        // Render Dashboard & Leaderboard Metrics
+        function renderDashboard() {
+            const lbHeader = document.getElementById('th-leaderboard-score');
+            if (lbHeader) lbHeader.textContent = SCORE_LABELS[scoreState.scoringType];
+            const modelsStats = {};
+            modelList.forEach(m => {
+                modelsStats[m] = {
+                    scoreSum: 0,        // sum of per-response scores (for deduction total)
+                    scoredCount: 0,     // responses with a valid (non-null) score
+                    correctCount: 0,
+                    partialCount: 0,
+                    wrongCount: 0,
+                    totalQuestions: 0,
+                    disagreeCount: 0
+                };
+            });
+
+            // Aggregate metrics based on the current decision + scoring settings.
+            Object.values(questionsMap).forEach(q => {
+                Object.keys(q.responses).forEach(model => {
+                    const r = q.responses[model];
+                    if (!modelsStats[model]) return;
+
+                    modelsStats[model].totalQuestions++;
+
+                    const score = responseScore(r);
+                    if (score !== null) {
+                        modelsStats[model].scoreSum += score;
+                        modelsStats[model].scoredCount++;
+                    }
+
+                    // Increment disagreement count if judges disagreed on this response
+                    const grades = Object.values(r.judges).map(j => normGrade(j.grade)).filter(g => g && g !== 'error');
+                    if (new Set(grades).size > 1) {
+                        modelsStats[model].disagreeCount++;
+                    }
+
+                    // Distribution counts use the resolved grade per response.
+                    const g = resolvedGrade(r);
+                    if (g === 'correct') modelsStats[model].correctCount++;
+                    else if (g === 'partial') modelsStats[model].partialCount++;
+                    else if (g === 'incorrect') modelsStats[model].wrongCount++;
+                });
+            });
+
+            // Map stats into leaderboard rows.
+            const leaderboard = Object.keys(modelsStats).map(model => {
+                const s = modelsStats[model];
+                const mean = s.scoredCount ? s.scoreSum / s.scoredCount : null;
+                const finalScore = mean === null ? 0 : mean * 100;
+                return {
+                    name: model,
+                    score: finalScore,
+                    scoreLabel: formatScore(mean),
+                    correct: s.correctCount,
+                    partial: s.partialCount,
+                    wrong: s.wrongCount,
+                    total: s.totalQuestions,
+                    disagreed: s.disagreeCount
+                };
+            });
+
+            // Sort by final score (descending).
+            leaderboard.sort((a, b) => b.score - a.score);
+
+
+            // Populate summary cards
+            const totalQCount = Object.keys(questionsMap).length;
+            const summaryContainer = document.getElementById('dashboard-summary-cards');
+            
+            const bestModel = leaderboard[0];
+            const worstModel = leaderboard[leaderboard.length - 1];
+
+            summaryContainer.innerHTML = `
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between relative overflow-hidden">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Questions</span>
+                        <div class="text-2xl font-bold text-indigo-600 font-mono">${totalQCount}</div>
+                    </div>
+                    <div class="text-indigo-600/30 p-2">
+                        <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between relative overflow-hidden">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Top Performer</span>
+                        <div class="text-md font-bold text-emerald-700 truncate max-w-[180px]">${bestModel ? bestModel.name.split('/').pop() : '--'}</div>
+                        <div class="text-xs text-slate-500 font-mono">Score: ${bestModel ? bestModel.scoreLabel : '--'}</div>
+                    </div>
+                    <div class="text-emerald-600/30 p-2">
+                        <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between relative overflow-hidden">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Bottom Performer</span>
+                        <div class="text-md font-bold text-rose-700 truncate max-w-[180px]">${worstModel ? worstModel.name.split('/').pop() : '--'}</div>
+                        <div class="text-xs text-slate-500 font-mono">Score: ${worstModel ? worstModel.scoreLabel : '--'}</div>
+                    </div>
+                    <div class="text-rose-600/30 p-2">
+                        <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                </div>
+            `;
+
+            // Populate table rows
+            const tableBody = document.getElementById('leaderboard-body');
+            tableBody.innerHTML = '';
+
+            leaderboard.forEach((row, i) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 hover:bg-slate-50/80 transition-all font-mono";
+                
+                tr.innerHTML = `
+                    <td class="py-3.5 pl-2 font-bold text-slate-400">${i + 1}</td>
+                    <td class="py-3.5 font-bold font-sans text-slate-800">${row.name.split('/').pop()}</td>
+                    <td class="py-3.5 text-center font-bold text-indigo-600">${row.scoreLabel}</td>
+                    <td class="py-3.5 text-center text-amber-700 font-bold">${row.disagreed}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Render per-category breakdown (only when Category column exists)
+            renderCategoryBreakdown();
+
+            // Render judge-validity analyses
+            renderCorrectBands();
+            renderJudgeIRR();
+        }
+
+        // Render the per-category average-score breakdown table (hardest first).
+        function renderCategoryBreakdown() {
+            const wrapper = document.getElementById('category-breakdown-wrapper');
+            if (!hasCategory) {
+                if (wrapper) wrapper.classList.add('hidden');
+                return;
+            }
+            if (wrapper) wrapper.classList.remove('hidden');
+
+            document.getElementById('th-cat-score').textContent = 'Avg ' + SCORE_LABELS[scoreState.scoringType];
+
+            // Collect per-category response scores across all models.
+            const cats = {};
+            Object.values(questionsMap).forEach(q => {
+                const cat = q.category || 'Uncategorized';
+                if (!cats[cat]) cats[cat] = { scores: [], questions: new Set() };
+                cats[cat].questions.add(q.id);
+                Object.values(q.responses).forEach(r => {
+                    const s = responseScore(r);
+                    if (s !== null) cats[cat].scores.push(s);
+                });
+            });
+
+            const rows = Object.keys(cats).map(cat => {
+                const mean = meanOf(cats[cat].scores);
+                return {
+                    cat,
+                    questions: cats[cat].questions.size,
+                    mean,
+                    label: formatScore(mean)
+                };
+            });
+
+            // Hardest first: lowest mean score first (null means last).
+            rows.sort((a, b) => {
+                if (a.mean === null) return 1;
+                if (b.mean === null) return -1;
+                return a.mean - b.mean;
+            });
+
+            const body = document.getElementById('category-breakdown-body');
+            body.innerHTML = '';
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 hover:bg-slate-50/80 transition-all";
+                tr.innerHTML = `
+                    <td class="py-2.5 pl-2 font-medium text-slate-800">${row.cat}</td>
+                    <td class="py-2.5 text-center font-mono text-slate-500">${row.questions}</td>
+                    <td class="py-2.5 text-center font-mono font-bold text-indigo-600">${row.label}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        // Ordinal rank of a grade (correct > partial > incorrect), for stricter / more
+        // lenient direction, independent of the scoring scheme.
+        function ordinalRank(grade) {
+            const g = normGrade(grade);
+            if (g === 'correct') return 1;
+            if (g === 'partial') return 0;
+            if (g === 'incorrect') return -1;
+            return null; // error / empty
+        }
+
+        // Render the Judge Profiles table: per judge column, its own grade mix,
+        // Render the fully-correct bands pie (mirrors analyze.py fig 08): each question binned by how
+        // many models' resolved grade is correct -- None(0), the middle counts 1..N-1 in chunks of four,
+        // All(N) (None = universal blind spot, All = saturated).
+        let correctBandsInstance = null;
+        function renderCorrectBands() {
+            const canvas = document.getElementById('correct-bands-chart');
+            if (!canvas) return;
+            if (correctBandsInstance) correctBandsInstance.destroy();
+
+            const perQ = [];
+            Object.values(questionsMap).forEach(q => {
+                let c = 0;
+                Object.values(q.responses).forEach(r => { if (resolvedGrade(r) === 'correct') c++; });
+                perQ.push(c);
+            });
+            if (!perQ.length) return;
+
+            const N = Math.max((modelList || []).length, ...perQ, 1);
+            const rng = (lo, hi) => lo >= hi ? `${lo}` : `${lo}-${hi}`;
+            const palette = ['#d1495b', '#e2694a', '#ec8a3f', '#f2a52e', '#eecb3e', '#c2bd49'];
+            const edges = [[0, 0]];
+            for (let lo = 1; lo <= N - 1; lo += 4) edges.push([lo, Math.min(lo + 3, N - 1)]);
+            edges.push([N, N]);
+            const bands = edges.map(([lo, hi], i) => ({
+                lab: i === 0 ? `None (${rng(lo, hi)})`
+                    : i === edges.length - 1 ? `All (${rng(lo, hi)})` : rng(lo, hi),
+                col: palette[i] || '#94a3b8', lo, hi
+            })).map(b => ({ ...b, n: perQ.filter(v => v >= b.lo && v <= b.hi).length })).filter(b => b.n > 0);
+            const total = perQ.length;
+
+            correctBandsInstance = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: bands.map(b => b.lab),
+                    datasets: [{
+                        data: bands.map(b => b.n),
+                        backgroundColor: bands.map(b => b.col),
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#64748b', font: { family: 'Plus Jakarta Sans', size: 10 }, boxWidth: 12, padding: 8 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (item) => {
+                                    const pct = total ? (item.parsed / total * 100).toFixed(1) : '0.0';
+                                    return `${item.label}: ${item.parsed} question${item.parsed === 1 ? '' : 's'} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Chance-corrected inter-rater reliability among the judges, mirroring analyze.py's
+        // "Judge Validity" primary: Fleiss' kappa + Krippendorff's alpha over all judges, plus
+        // Cohen's kappa per judge pair. Hidden for single-grader runs (no judge-vs-judge).
+        const IRR_CATS = ['correct', 'partial', 'incorrect'];
+
+        function fleissKappa(lists, n) {
+            // lists: per-response arrays of judge grades ('' where a judge is missing).
+            const counts = [];
+            for (const gl of lists) {
+                const g = gl.filter(x => x && x !== 'error');
+                if (g.length !== n) continue; // require all n judges graded this response
+                counts.push(IRR_CATS.map(c => g.filter(x => x === c).length));
+            }
+            if (counts.length < 2) return NaN;
+            const N = counts.length;
+            const pj = IRR_CATS.map((_, j) => counts.reduce((s, c) => s + c[j], 0) / (N * n));
+            const Pi = counts.map(c => (c.reduce((s, x) => s + x * x, 0) - n) / (n * (n - 1)));
+            const Pbar = Pi.reduce((a, b) => a + b, 0) / N;
+            const Pe = pj.reduce((s, p) => s + p * p, 0);
+            return (1 - Pe) > 1e-12 ? (Pbar - Pe) / (1 - Pe) : NaN;
+        }
+
+        function kripAlpha(lists) {
+            const idx = {}; IRR_CATS.forEach((c, i) => idx[c] = i);
+            const k = IRR_CATS.length;
+            const o = Array.from({ length: k }, () => new Array(k).fill(0));
+            for (const gl of lists) {
+                const vals = gl.filter(x => x && x !== 'error').map(x => idx[x]);
+                const m = vals.length;
+                if (m < 2) continue;
+                for (let i = 0; i < m; i++)
+                    for (let j = 0; j < m; j++)
+                        if (i !== j) o[vals[i]][vals[j]] += 1 / (m - 1);
+            }
+            let n = 0; o.forEach(row => row.forEach(v => n += v));
+            if (n < 2) return NaN;
+            const nc = o.map(row => row.reduce((a, b) => a + b, 0));
+            let trace = 0; for (let i = 0; i < k; i++) trace += o[i][i];
+            const offDiag = n - trace;
+            const denom = n * n - nc.reduce((s, x) => s + x * x, 0);
+            return denom > 1e-12 ? 1 - (n - 1) * offDiag / denom : NaN;
+        }
+
+        function cohenKappa(xs, ys) {
+            const pairs = [];
+            for (let i = 0; i < xs.length; i++) {
+                if (xs[i] && xs[i] !== 'error' && ys[i] && ys[i] !== 'error') pairs.push([xs[i], ys[i]]);
+            }
+            const n = pairs.length;
+            if (n < 2) return NaN;
+            const po = pairs.filter(p => p[0] === p[1]).length / n;
+            const pe = IRR_CATS.reduce((s, c) => {
+                const px = pairs.filter(p => p[0] === c).length / n;
+                const py = pairs.filter(p => p[1] === c).length / n;
+                return s + px * py;
+            }, 0);
+            return (1 - pe) > 1e-12 ? (po - pe) / (1 - pe) : NaN;
+        }
+
+        function kappaLabel(v) {
+            if (v === null || Number.isNaN(v)) return '—';
+            if (v < 0) return 'none';
+            if (v < 0.2) return 'slight';
+            if (v < 0.4) return 'fair';
+            if (v < 0.6) return 'moderate';
+            if (v < 0.8) return 'substantial';
+            return 'almost perfect';
+        }
+
+        // Round half-up to 2 decimals, matching analyze.py's IRR figure (which rounds the stored
+        // 3-decimal value up to 2), so e.g. 0.835 shows as 0.84 rather than 0.83.
+        function irrRound2(x) {
+            const hu = (v, n) => { const f = Math.pow(10, n); return Math.sign(v) * Math.floor(Math.abs(v) * f + 0.5 + 1e-9) / f; };
+            return hu(hu(x, 3), 2);
+        }
+
+        // Draw each bar's value (2 decimals) just past its end, like matplotlib's bar_label.
+        const irrValueLabels = {
+            id: 'irrValueLabels',
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+                ctx.save();
+                ctx.font = 'bold 10px "Plus Jakarta Sans"';
+                ctx.fillStyle = '#334155';
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'left';
+                meta.data.forEach((bar, i) => {
+                    const v = chart.data.datasets[0].data[i];
+                    ctx.fillText(v.toFixed(2), bar.x + 4, bar.y);
+                });
+                ctx.restore();
+            }
+        };
+
+        let judgeIrrInstance = null;
+        function renderJudgeIRR() {
+            const wrapper = document.getElementById('judge-irr-wrapper');
+            if (!wrapper) return;
+
+            const judgeNames = new Set();
+            Object.values(questionsMap).forEach(q => {
+                Object.values(q.responses).forEach(r => {
+                    Object.keys(r.judges || {}).forEach(j => judgeNames.add(j));
+                });
+            });
+            const judges = Array.from(judgeNames).sort();
+            if (judges.length < 2) { wrapper.classList.add('hidden'); return; }
+            wrapper.classList.remove('hidden');
+
+            // One grade list per response, aligned to the judges order ('' where a judge is absent).
+            const lists = [];
+            Object.values(questionsMap).forEach(q => {
+                Object.values(q.responses).forEach(r => {
+                    lists.push(judges.map(j => {
+                        const jd = (r.judges || {})[j];
+                        const v = jd ? normGrade(jd.grade) : '';
+                        return v || '';
+                    }));
+                });
+            });
+
+            const rows = [
+                { c: "Fleiss' κ (all judges)", v: fleissKappa(lists, judges.length) },
+                { c: "Krippendorff's α (nominal)", v: kripAlpha(lists) }
+            ];
+            for (let i = 0; i < judges.length; i++)
+                for (let j = i + 1; j < judges.length; j++) {
+                    const xs = lists.map(gl => gl[i]);
+                    const ys = lists.map(gl => gl[j]);
+                    rows.push({
+                        c: `Cohen's κ: ${judges[i].split('/').pop()} vs ${judges[j].split('/').pop()}`,
+                        v: cohenKappa(xs, ys)
+                    });
+                }
+
+            // Bar chart (like analyze.py's inter-rater-reliability figure), values rounded to 2 decimals.
+            const good = rows.filter(r => r.v !== null && !Number.isNaN(r.v));
+            const canvas = document.getElementById('judge-irr-chart');
+            if (!canvas) return;
+            if (judgeIrrInstance) judgeIrrInstance.destroy();
+
+            const labels = good.map(r => r.c);
+            const vals = good.map(r => irrRound2(r.v));
+            const lo = Math.min(0, ...vals);
+
+            judgeIrrInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{ data: vals, backgroundColor: '#6a4c93', borderRadius: 5,
+                                 barPercentage: 0.72, categoryPercentage: 0.82 }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { right: 34 } },
+                    scales: {
+                        x: {
+                            min: lo, max: 1,
+                            grid: { color: 'rgba(15, 23, 42, 0.06)' },
+                            ticks: { color: '#64748b', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#334155', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (it) => `${it.parsed.x.toFixed(2)} · ${kappaLabel(it.parsed.x)}` } }
+                    }
+                },
+                plugins: [irrValueLabels]
+            });
+        }
+
+        // Check for 'file' query parameter on load to automatically load CSV via URL fetch
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const fileUrl = urlParams.get('file');
+            if (fileUrl) {
+                // Set loading status
+                const emptyStateDiv = document.getElementById('empty-state');
+                const loadingInfo = document.createElement('div');
+                loadingInfo.id = 'url-loading-info';
+                loadingInfo.className = 'text-xs text-indigo-600 font-medium mt-4 animate-pulse';
+                loadingInfo.textContent = `Fetching data from: ${fileUrl}...`;
+                if (emptyStateDiv) {
+                    emptyStateDiv.appendChild(loadingInfo);
+                }
+
+                fetch(fileUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+                        return response.text();
+                    })
+                    .then(csvText => {
+                        Papa.parse(csvText, {
+                            header: true,
+                            skipEmptyLines: true,
+                            dynamicTyping: true,
+                            complete: function(results) {
+                                if (results.data && results.data.length > 0) {
+                                    fileNameDisplay.textContent = fileUrl.split('/').pop();
+                                    fileNameDisplay.classList.remove('hidden');
+                                    processData(results.data);
+                                } else {
+                                    throw new Error("Parsed CSV data is empty.");
+                                }
+                            }
+                        });
+                    })
+                    .catch(err => {
+                        console.error("Failed to load file from query parameter URL:", err);
+                        const loadingEl = document.getElementById('url-loading-info');
+                        if (loadingEl) {
+                            loadingEl.className = 'text-xs text-rose-600 font-semibold mt-4';
+                            loadingEl.textContent = `Error loading file from URL: ${err.message}`;
+                        }
+                    });
+            }
+        });
+    </script>
+</body>
+</html>

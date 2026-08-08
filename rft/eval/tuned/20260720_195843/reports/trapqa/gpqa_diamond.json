@@ -1,0 +1,94 @@
+{
+    "name": "trapqa@gpqa_diamond",
+    "dataset_name": "gpqa_diamond",
+    "dataset_pretty_name": "GPQA-Diamond",
+    "dataset_description": "\n## Overview\n\nGPQA (Graduate-Level Google-Proof Q&A) Diamond is a challenging benchmark of 198 multiple-choice questions written by domain experts in biology, physics, and chemistry. The questions are designed to be extremely difficult, requiring PhD-level expertise to answer correctly.\n\n## Task Description\n\n- **Task Type**: Expert-Level Multiple-Choice Q&A\n- **Input**: Graduate-level science question with 4 choices\n- **Output**: Single correct answer letter (A, B, C, or D)\n- **Domains**: Biology, Physics, Chemistry\n\n## Key Features\n\n- 198 questions written and validated by domain PhD experts\n- Questions are \"Google-proof\" - cannot be easily looked up\n- Designed to test deep domain knowledge and reasoning\n- Diamond subset represents the highest quality questions\n- Average human expert accuracy ~65%, non-expert ~34%\n\n## Evaluation Notes\n\n- Default configuration uses **0-shot** or **5-shot** evaluation\n- Supports Chain-of-Thought (CoT) prompting for improved reasoning\n- Answer choices are randomly shuffled during evaluation\n- Only uses train split (validation set is private)\n- Challenging benchmark for measuring expert-level reasoning\n",
+    "model_name": "trapqa",
+    "score": 0.8636,
+    "metrics": [
+        {
+            "name": "mean_acc",
+            "num": 198,
+            "score": 0.8636,
+            "macro_score": 0.8636,
+            "categories": [
+                {
+                    "name": [
+                        "default"
+                    ],
+                    "num": 198,
+                    "score": 0.8636,
+                    "macro_score": 0.8636,
+                    "subsets": [
+                        {
+                            "name": "default",
+                            "score": 0.8636,
+                            "num": 198,
+                            "is_aggregate": false
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "analysis": "N/A",
+    "perf_metrics": {
+        "summary": {
+            "n_samples": 198,
+            "latency": {
+                "mean": 141.109677,
+                "std": 80.015225,
+                "min": 39.010033,
+                "25%": 86.964722,
+                "50%": 118.48855,
+                "75%": 171.982725,
+                "90%": 242.504717,
+                "99%": 395.295449,
+                "max": 398.053616
+            },
+            "throughput": {
+                "avg_output_tps": 42.75,
+                "avg_req_ps": 0.0071
+            },
+            "usage": {
+                "input_tokens": {
+                    "mean": 277.0,
+                    "std": 213.175198,
+                    "min": 102.0,
+                    "25%": 193.0,
+                    "50%": 243.5,
+                    "75%": 302.75,
+                    "90%": 401.5,
+                    "99%": 814.36,
+                    "max": 2805.0
+                },
+                "output_tokens": {
+                    "mean": 6032.005051,
+                    "std": 3444.081177,
+                    "min": 1642.0,
+                    "25%": 3679.75,
+                    "50%": 5094.0,
+                    "75%": 7308.5,
+                    "90%": 10382.8,
+                    "99%": 16384.0,
+                    "max": 16384.0
+                },
+                "total_tokens": {
+                    "mean": 6309.005051,
+                    "std": 3500.538845,
+                    "min": 1872.0,
+                    "25%": 3977.75,
+                    "50%": 5422.5,
+                    "75%": 7589.0,
+                    "90%": 10669.5,
+                    "99%": 16699.29,
+                    "max": 19189.0
+                },
+                "total_input_tokens": 54846,
+                "total_output_tokens": 1194337,
+                "total_tokens_count": 1249183
+            }
+        }
+    },
+    "num": 198
+}

@@ -1,0 +1,7 @@
+{
+  "dataset": "cruxeval_i",
+  "n": 800,
+  "correct": 776,
+  "parsed": 795,
+  "accuracy": 0.97
+}

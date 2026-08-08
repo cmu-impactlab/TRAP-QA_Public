@@ -1,0 +1,18 @@
+pandas
+openai
+openpyxl
+python-dotenv
+
+# Analysis & statistics
+scipy
+numpy
+xlsxwriter
+
+# Notebook & visualization
+jupyter
+matplotlib
+seaborn
+
+# Optional: web UI
+streamlit
+firebase-admin

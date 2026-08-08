@@ -1,0 +1,94 @@
+{
+    "name": "trapqa@commonsense_qa",
+    "dataset_name": "commonsense_qa",
+    "dataset_pretty_name": "CommonsenseQA",
+    "dataset_description": "## Overview\n\nCommonsenseQA is a benchmark for evaluating AI models' ability to answer questions that require commonsense reasoning about the world. Questions are designed to require background knowledge not explicitly stated in the question.\n\n## Task Description\n\n- **Task Type**: Multiple-Choice Commonsense Reasoning\n- **Input**: Question requiring commonsense knowledge with 5 choices\n- **Output**: Correct answer letter (A-E)\n- **Focus**: World knowledge and commonsense inference\n\n## Key Features\n\n- Questions generated from ConceptNet knowledge graph\n- Requires different types of commonsense knowledge\n- 5 answer choices per question\n- Tests reasoning about everyday concepts and relationships\n- Human-validated questions\n\n## Evaluation Notes\n\n- Default configuration uses **0-shot** evaluation\n- Uses simple multiple-choice prompting\n- Evaluates on validation split\n- Simple accuracy metric",
+    "model_name": "trapqa",
+    "score": 0.8747,
+    "metrics": [
+        {
+            "name": "mean_acc",
+            "num": 1221,
+            "score": 0.8747,
+            "macro_score": 0.8747,
+            "categories": [
+                {
+                    "name": [
+                        "default"
+                    ],
+                    "num": 1221,
+                    "score": 0.8747,
+                    "macro_score": 0.8747,
+                    "subsets": [
+                        {
+                            "name": "default",
+                            "score": 0.8747,
+                            "num": 1221,
+                            "is_aggregate": false
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "analysis": "N/A",
+    "perf_metrics": {
+        "summary": {
+            "n_samples": 1221,
+            "latency": {
+                "mean": 14.204458,
+                "std": 15.485789,
+                "min": 2.833516,
+                "25%": 7.210949,
+                "50%": 11.109304,
+                "75%": 17.720484,
+                "90%": 24.952256,
+                "99%": 47.616709,
+                "max": 335.412403
+            },
+            "throughput": {
+                "avg_output_tps": 46.87,
+                "avg_req_ps": 0.0704
+            },
+            "usage": {
+                "input_tokens": {
+                    "mean": 95.448812,
+                    "std": 6.637823,
+                    "min": 81.0,
+                    "25%": 91.0,
+                    "50%": 94.0,
+                    "75%": 99.0,
+                    "90%": 104.0,
+                    "99%": 117.8,
+                    "max": 143.0
+                },
+                "output_tokens": {
+                    "mean": 665.780508,
+                    "std": 784.912861,
+                    "min": 131.0,
+                    "25%": 331.0,
+                    "50%": 516.0,
+                    "75%": 830.0,
+                    "90%": 1168.0,
+                    "99%": 2225.4,
+                    "max": 16384.0
+                },
+                "total_tokens": {
+                    "mean": 761.22932,
+                    "std": 785.389539,
+                    "min": 226.0,
+                    "25%": 427.0,
+                    "50%": 613.0,
+                    "75%": 923.0,
+                    "90%": 1266.0,
+                    "99%": 2318.4,
+                    "max": 16482.0
+                },
+                "total_input_tokens": 116543,
+                "total_output_tokens": 812918,
+                "total_tokens_count": 929461
+            }
+        }
+    },
+    "num": 1221
+}
